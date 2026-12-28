@@ -20,33 +20,94 @@
   [hidden]{display:none !important}
 
   /* ---------------- library ---------------- */
-  #library{position:fixed;inset:0;overflow:auto;padding:36px 20px 60px;
-    background:radial-gradient(90% 60% at 50% 0%, #1a0d12 0%, #050506 62%)}
-  .libwrap{width:min(980px,100%);margin:0 auto}
-  .lib-head h1{margin:0 0 6px;font-size:clamp(26px,4vw,38px);letter-spacing:-.02em}
-  .lib-head p{margin:0 0 22px;opacity:.6;font-size:14px;line-height:1.5}
-  .libbar{display:flex;gap:10px;align-items:center;margin-bottom:18px}
-  #search{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
-    border-radius:14px;padding:13px 16px;font-size:15px;outline:none}
-  #search:focus{border-color:var(--c1)}
-  #shuffleAll{flex:0 0 auto;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
-    border-radius:14px;padding:13px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
-  #shuffleAll:hover{background:rgba(255,255,255,.14)}
-  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-  .card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:18px;
-    overflow:hidden;display:flex;flex-direction:column;transition:transform .18s ease, border-color .18s ease}
-  .card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.25)}
-  .thumb{aspect-ratio:16/9;background-size:cover;background-position:center;background-color:#111}
-  .cmeta{padding:12px 14px 4px}
+  #library{position:fixed;inset:0;overflow:auto;padding:30px 56px 140px;
+    background:
+      radial-gradient(1100px 620px at 8% -12%, rgba(255,90,60,.20), transparent 62%),
+      radial-gradient(900px 600px at 96% -6%, rgba(120,80,255,.13), transparent 58%),
+      #07070a}
+  .top{display:flex;align-items:center;justify-content:space-between;max-width:1400px;margin:0 auto}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em}
+  .logo i{width:22px;height:22px;border-radius:7px;display:block;
+    background:linear-gradient(135deg,var(--c1),#ffb347);box-shadow:0 0 24px rgba(255,90,60,.5)}
+  .links{display:flex;gap:26px;font-size:13px;color:rgba(255,255,255,.5)}
+  .links b{color:#fff;font-weight:600}
+  .links span{cursor:pointer}
+  .links span:hover{color:#fff}
+
+  .hero{max-width:1400px;margin:0 auto;padding-top:58px}
+  .hero h1{margin:0;font-size:clamp(40px,5.2vw,66px);line-height:.98;letter-spacing:-.035em;font-weight:800}
+  .hero h1 span{color:var(--c1)}
+  .hero p{margin:16px 0 0;font-size:16px;color:rgba(255,255,255,.55);max-width:520px;line-height:1.5}
+  .searchbox{margin-top:34px;width:min(620px,100%);height:58px;border-radius:18px;display:flex;align-items:center;gap:12px;
+    padding:0 18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13);
+    backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .searchbox:focus-within{border-color:var(--c1)}
+  .searchbox .mag{flex:0 0 auto;width:18px;height:18px;border:2px solid rgba(255,255,255,.45);border-radius:50%;position:relative}
+  .searchbox .mag:after{content:"";position:absolute;right:-5px;bottom:-4px;width:8px;height:2px;background:rgba(255,255,255,.45);transform:rotate(45deg)}
+  #search{flex:1;background:none;border:none;outline:none;font-size:15px;color:#fff;min-width:0}
+  #search::placeholder{color:rgba(255,255,255,.45)}
+  .kbd{flex:0 0 auto;font-size:11px;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:2px 6px;color:rgba(255,255,255,.55)}
+  .chips{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  .chip{font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);
+    color:rgba(255,255,255,.65);background:rgba(255,255,255,.03);cursor:pointer}
+  .chip:hover{color:#fff}
+  .chip.on{background:#fff;color:#0a0a0c;border-color:#fff}
+
+  #grid{max-width:1400px;margin:26px auto 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+  .card{border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25);cursor:pointer;
+    transition:transform .18s ease, border-color .18s ease}
+  .card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.22)}
+  .thumb{aspect-ratio:16/9;background-size:cover;background-position:center;background-color:#111;position:relative}
+  .thumb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.55))}
+  .pill{position:absolute;left:14px;top:14px;z-index:2;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16)}
+  .pill.word{background:rgba(80,255,170,.16);border-color:rgba(80,255,170,.35);color:#9bffd0}
+  .thumb .playbtn{position:absolute;right:14px;bottom:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:none;
+    background:#fff;color:#0a0a0c;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;
+    box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .cmeta{padding:14px 16px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
   .cmeta h3{margin:0;font-size:16px;letter-spacing:-.01em}
-  .cmeta p{margin:2px 0 0;font-size:13px;opacity:.6}
-  .cmeta .scene{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.45;margin-top:6px}
-  .cbtns{display:flex;gap:8px;padding:10px 14px 14px}
-  .cbtns button{flex:1;border:none;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;cursor:pointer;
-    background:var(--c1);color:#160803}
-  .cbtns button.ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14)}
-  #libmsg{font-size:13px;opacity:.6;margin:16px 0 0}
-  .lib-foot{font-size:11.5px;opacity:.42;margin-top:26px;letter-spacing:.03em}
+  .cmeta p{margin:3px 0 0;font-size:13px;color:rgba(255,255,255,.55)}
+  .cmeta .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .scene{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);
+    border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:5px 9px;white-space:nowrap}
+  .prevbtn{background:none;border:none;padding:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:rgba(255,255,255,.42);cursor:pointer}
+  .prevbtn:hover{color:#fff}
+  #libmsg{max-width:1400px;margin:16px auto 0;font-size:13px;opacity:.6}
+  .lib-foot{max-width:1400px;margin:26px auto 0;font-size:11.5px;opacity:.42;letter-spacing:.03em}
+
+  #dock{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(1320px,calc(100% - 40px));z-index:9;
+    display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:20px;border:1px solid rgba(255,255,255,.1);
+    background:rgba(16,16,20,.72);backdrop-filter:blur(24px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  #dock[hidden]{display:none}
+  #dock .dthumb{width:48px;height:48px;border-radius:12px;background-size:cover;background-position:center;flex:0 0 auto;background-color:#111}
+  #dock .dt{min-width:0;cursor:pointer}
+  #dock .dt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #dock .dt span{font-size:12px;color:rgba(255,255,255,.55)}
+  #dock .bar{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;min-width:80px;cursor:pointer}
+  #dock .bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:var(--c1)}
+  #dock .dtime{font-size:12px;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}
+  #dock .ctrl{display:flex;gap:8px;align-items:center}
+  #dock .ctrl button{width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;
+    cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+  #dock .ctrl button.play{background:#fff;color:#0a0a0c;width:38px;height:38px}
+
+  @media (max-width: 720px){
+    #library{padding:20px 18px 120px}
+    .hero{padding-top:26px}
+    .hero h1{font-size:clamp(34px,9vw,46px)}
+    .hero p{font-size:14px}
+    .searchbox{height:50px;border-radius:14px;margin-top:24px}
+    .kbd{display:none}
+    .links{display:none}
+    #grid{grid-template-columns:1fr;gap:14px;margin-top:18px}
+    #dock{gap:10px;padding:10px 12px;bottom:12px}
+    #dock .bar{display:none}
+    #dock .dt span{display:none}
+    #dock .dtime{display:none}
+  }
 
   /* ---------------- stage ---------------- */
   #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
@@ -110,7 +171,10 @@
   #status:empty{display:none}
   #status.retry{pointer-events:auto;cursor:pointer;text-decoration:underline;opacity:.75}
 
-  #nowplaying{position:absolute;z-index:4;left:2.4cqh;bottom:2.6cqh;font-size:12px;letter-spacing:.05em;
+  #scenebadge{position:absolute;z-index:4;top:2.4cqh;left:2.4cqh;font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(0,0,0,.35);backdrop-filter:blur(12px);opacity:.8}
+  #nowplaying{position:absolute;z-index:4;left:2.4cqh;bottom:2.6cqh;font-size:11.5px;letter-spacing:.14em;
     opacity:0;transition:opacity .3s ease;pointer-events:none;text-transform:uppercase}
   #stage.ui #nowplaying{opacity:.55}
 
@@ -128,6 +192,8 @@
   #hud button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
     border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;line-height:1.2}
   #hud button:hover{background:rgba(255,255,255,.16)}
+  #hud button.rnd{width:34px;height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  #hud button.play{background:#fff;color:#0a0a0c;border-color:transparent}
   #hud button.on{background:var(--c1);color:#160803;border-color:transparent}
   #hud .time{font-size:12px;opacity:.62;font-variant-numeric:tabular-nums;padding:0 6px}
   @container (max-width: 720px){
@@ -137,7 +203,7 @@
     #nowplaying{display:none}
   }
 
-  #toast{position:absolute;z-index:7;left:50%;top:21cqh;transform:translateX(-50%) translateY(-6px);
+  #toast{position:fixed;z-index:40;left:50%;top:22px;transform:translateX(-50%) translateY(-6px);
     background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.16);padding:8px 15px;border-radius:999px;
     font-size:13px;opacity:0;transition:opacity .25s ease, transform .25s ease;pointer-events:none}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -162,18 +228,42 @@
 <body>
 
 <main id="library">
-  <div class="libwrap">
-    <header class="lib-head">
-      <h1>Stagelight</h1>
-      <p>Word-by-word lyric stages, one hand-built scene per song. Pick a song and press play.</p>
-    </header>
-    <div class="libbar">
+  <div class="top">
+    <div class="logo"><i></i>Stagelight</div>
+    <div class="links"><b>Library</b><span id="navHow">How it works</span></div>
+  </div>
+
+  <div class="hero">
+    <h1>Pick a song.<br><span>Press play.</span></h1>
+    <p>Word-by-word lyrics over a hand-made scene. Every track gets its own light.</p>
+    <div class="searchbox">
+      <span class="mag"></span>
       <input id="search" type="search" placeholder="Search songs or artists…" autocomplete="off">
-      <button id="shuffleAll" title="Play a random song">Shuffle</button>
+      <span class="kbd">⌘K</span>
     </div>
-    <div id="grid"></div>
-    <p id="libmsg">Loading songs…</p>
-    <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v3.2 · 2026-12-28</span></p>
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="word">Word timing</button>
+      <button class="chip" data-f="line">Line timing</button>
+      <button class="chip" data-f="shuffle">Shuffle</button>
+    </div>
+  </div>
+
+  <div id="grid"></div>
+  <p id="libmsg">Loading songs…</p>
+
+  <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v4.0 · 2026-12-28</span></p>
+
+  <div id="dock" hidden>
+    <div class="dthumb" id="dockThumb"></div>
+    <div class="dt" id="dockInfo"><b id="dockTitle"></b><span id="dockSub"></span></div>
+    <div class="bar" id="dockBar"><i id="dockFill"></i></div>
+    <span class="dtime" id="dockTime">0:00</span>
+    <div class="ctrl">
+      <button id="dockPrev" title="Previous">⏮</button>
+      <button id="dockPlay" class="play" title="Play / pause">⏸</button>
+      <button id="dockNext" title="Next">⏭</button>
+    </div>
   </div>
 </main>
 
@@ -186,6 +276,7 @@
     <div id="tint"></div>
     <canvas id="scene"></canvas>
     <div id="vignette"></div>
+    <div id="scenebadge">Scene · <span id="scenename"></span></div>
 
     <div id="clock">
       <div id="clockDate">—</div>
@@ -199,16 +290,15 @@
 
     <div id="status"></div>
     <div id="nowplaying"></div>
-    <div id="toast"></div>
 
     <div id="autoplay"><button id="btnAutoplay">Click to play</button></div>
 
     <div id="progress"><div id="progressFill"></div></div>
 
     <div id="hud">
-      <button id="btnPrev" title="Previous song">Prev</button>
-      <button id="btnPlay" title="Space">Pause</button>
-      <button id="btnNext" title="Next song">Next</button>
+      <button id="btnPrev" class="rnd" title="Previous song (P)">⏮</button>
+      <button id="btnPlay" class="rnd play" title="Space">⏸</button>
+      <button id="btnNext" class="rnd" title="Next song (N)">⏭</button>
       <button id="btnBack" title="Left arrow">−0.25s</button>
       <button id="btnFwd" title="Right arrow">+0.25s</button>
       <button id="btnSync" title="Z — press the moment a line starts">Sync</button>
@@ -240,6 +330,7 @@
   </div>
 </section>
 
+<div id="toast"></div>
 <input id="file" type="file" accept="audio/*" hidden>
 
 <script type="module">
@@ -256,6 +347,9 @@
     progress: $('#progress'), progressFill: $('#progressFill'),
     toast: $('#toast'), help: $('#help'),
     file: $('#file'),
+    dock: $('#dock'), dockThumb: $('#dockThumb'), dockTitle: $('#dockTitle'), dockSub: $('#dockSub'),
+    dockInfo: $('#dockInfo'), dockBar: $('#dockBar'), dockFill: $('#dockFill'), dockTime: $('#dockTime'),
+    dockPrev: $('#dockPrev'), dockPlay: $('#dockPlay'), dockNext: $('#dockNext'),
   };
 
   const LS = {
@@ -273,7 +367,7 @@
     audio: null, audioCtx: null, analyser: null, freqData: null,
     lines: [], cur: -2, offset: 0,
     demoStart: 0, demoPausedAt: 0, demoPaused: false, duration: 240,
-    started: false, style: 'flow', shuffle: false, bass: 0,
+    started: false, style: 'flow', shuffle: false, bass: 0, filter: 'all',
     accent: [255, 90, 60],
   };
 
@@ -827,25 +921,31 @@
    * ================================================================== */
   function renderGrid() {
     const q = (el.search.value || '').toLowerCase().trim();
-    const list = state.songs.filter((s) =>
-      !q || (s.title + ' ' + s.artist + ' ' + (s.sceneName || '') + ' ' + (s.note || '')).toLowerCase().includes(q));
+    const f = state.filter || 'all';
+    const list = state.songs.filter((s) => {
+      if (f === 'word' && !s.wordSync) return false;
+      if (f === 'line' && s.wordSync) return false;
+      return !q || (s.title + ' ' + s.artist + ' ' + (s.sceneName || '') + ' ' + (s.note || '')).toLowerCase().includes(q);
+    });
     el.grid.innerHTML = '';
     for (const s of list) {
       const card = document.createElement('article');
       card.className = 'card';
       card.innerHTML =
-        `<div class="thumb" style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(s.videoId)}/mqdefault.jpg)"></div>
-         <div class="cmeta">
-           <h3>${esc(s.title)}</h3>
-           <p>${esc(s.artist)}</p>
-           <p class="scene">${esc(s.sceneName || 'Scene')}</p>
+        `<div class="thumb" style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(s.videoId)}/mqdefault.jpg)">
+           <span class="pill ${s.wordSync ? 'word' : ''}">${s.wordSync ? 'Word timing ✓' : 'Line timing'}</span>
+           <button class="playbtn play" title="Play">▶</button>
          </div>
-         <div class="cbtns">
-           <button class="play">Play</button>
-           <button class="ghost preview">Preview</button>
+         <div class="cmeta">
+           <div><h3>${esc(s.title)}</h3><p>${esc(s.artist)}</p></div>
+           <div class="right">
+             <span class="scene">${esc(s.sceneName || 'Scene')}</span>
+             <button class="prevbtn preview" title="Preview the scene">Preview</button>
+           </div>
          </div>`;
-      card.querySelector('.play').onclick = () => openSong(s, { preview: false });
-      card.querySelector('.preview').onclick = () => openSong(s, { preview: true });
+      card.querySelector('.play').onclick = (e) => { e.stopPropagation(); openSong(s, { preview: false }); };
+      card.querySelector('.preview').onclick = (e) => { e.stopPropagation(); openSong(s, { preview: true }); };
+      card.onclick = () => openSong(s, { preview: false });
       el.grid.appendChild(card);
     }
     el.count.textContent = state.songs.length;
@@ -854,11 +954,62 @@
 
   el.search.addEventListener('input', renderGrid);
 
-  $('#shuffleAll').onclick = () => {
-    if (!state.songs.length) return;
-    const s = state.songs[Math.floor(Math.random() * state.songs.length)];
-    openSong(s, { preview: false });
+  $('#chips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    const f = b.dataset.f;
+    if (f === 'shuffle') {
+      if (!state.songs.length) return;
+      toggleShuffle();
+      openSong(state.songs[Math.floor(Math.random() * state.songs.length)], { preview: false });
+      return;
+    }
+    state.filter = f;
+    [...document.querySelectorAll('#chips .chip')].forEach((c) => c.classList.toggle('on', c.dataset.f === f));
+    renderGrid();
+  });
+
+  /* ---- the dock: keeps playing while you browse ---- */
+  function updateDock() {
+    if (!state.song) { el.dock.hidden = true; return; }
+    el.dock.hidden = el.library.hidden;
+    el.dockTitle.textContent = state.song.title;
+    el.dockSub.textContent = state.song.artist + ' · ' + (state.song.sceneName || '');
+    el.dockThumb.style.backgroundImage = `url(https://i.ytimg.com/vi/${encodeURIComponent(state.song.videoId)}/mqdefault.jpg)`;
+    const d = duration() || state.song.duration || 0;
+    const t = now();
+    el.dockFill.style.width = d ? Math.min(100, Math.max(0, (t / d) * 100)) + '%' : '0%';
+    el.dockTime.textContent = fmt(t) + ' / ' + fmt(d);
+    el.dockPlay.textContent = isPlaying() ? '⏸' : '▶';
+  }
+  setInterval(() => { if (!el.library.hidden && state.song) updateDock(); }, 500);
+
+  function reopenStage() {
+    if (!state.song) return;
+    el.library.hidden = true;
+    el.stage.hidden = false;
+    state.started = true;
+    resizeCanvas();
+    el.stage.classList.add('ui');
+    pokeHud();
+  }
+  el.dockInfo.onclick = reopenStage;
+  el.dockPlay.onclick = togglePlay;
+  el.dockPrev.onclick = () => stepSong(-1);
+  el.dockNext.onclick = () => stepSong(1);
+  el.dockBar.onclick = (e) => {
+    const r = el.dockBar.getBoundingClientRect();
+    const d = duration();
+    if (d) seekTo(((e.clientX - r.left) / r.width) * d);
   };
+  document.getElementById('navHow').onclick = () => toast('Every song has its own scene. Lyrics come from LRCLIB — word timing when it exists.');
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      if (!el.library.hidden) { el.search.focus(); el.search.select(); }
+    }
+  });
 
   async function loadSongs() {
     try {
@@ -939,7 +1090,7 @@
   }
   function syncPlayLabel() {
     if (el.stage.hidden) return;
-    $('#btnPlay').textContent = isPlaying() ? 'Pause' : 'Play';
+    $('#btnPlay').textContent = isPlaying() ? '⏸' : '▶';
   }
   setInterval(syncPlayLabel, 400);
 
@@ -989,8 +1140,7 @@
     state.started = false;
     document.title = 'Stagelight — word-by-word lyric stages';
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    try { if (state.yt && state.yt.pauseVideo) state.yt.pauseVideo(); } catch (e) {}
-    if (state.audio) state.audio.pause();
+    updateDock();
   }
 
   function songIndex() { return state.songs.findIndex((s) => s.id === (state.song && state.song.id)); }
@@ -1135,6 +1285,8 @@
     el.stage.hidden = false;
     el.frame.style.setProperty('--c1', song.accent || '#ff5a3c');
     el.nowplaying.textContent = song.title + ' · ' + song.artist;
+    document.getElementById('scenename').textContent = song.sceneName || '';
+    updateDock();
     document.title = song.title + ' — Stagelight';
     if (location.hash !== '#s=' + song.id) history.replaceState(null, '', '#s=' + song.id);
     el.line.innerHTML = ''; el.nextline.textContent = '';

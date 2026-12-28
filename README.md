@@ -37,6 +37,15 @@ module, embeds the YouTube player (blurred into the background), fetches synced 
 - **16:9 / 9:16** framing for reels, fullscreen, and a `?` key cheat-sheet.
 - Remembers style, ratio, shuffle and the per-song lyric offset between visits.
 
+## The interface
+
+- **Library** — big headline, glass search (`⌘K` / `Ctrl+K` focuses it), filter chips
+  (All / Word timing / Line timing / Shuffle), 3-up cards with a timing badge on the cover,
+  the scene name, and a **dock** at the bottom that keeps playing while you browse.
+- **Stage** — scene badge top-left, clock top-centre, one huge lyric line, song name
+  bottom-left, time bottom-right, slim progress bar, and a compact HUD that appears on move.
+- Mobile: single column, no keyboard hint, dock collapses to cover + transport.
+
 ## Controls
 
 `Space` play/pause · `←` `→` lyric offset ±0.25 s · `N` / `P` next / previous song ·
@@ -118,4 +127,4 @@ straight from disk blocks the `data/songs.json` fetch.
   still plays the scene.
 - Lyrics are fetched from LRCLIB at runtime; this repo never stores lyric text.
 
-v3.2 · 2026-12-28
+v4.0 · 2026-12-28
