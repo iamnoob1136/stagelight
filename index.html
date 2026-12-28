@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lyric Stage — word-by-word lyric stages</title>
+<title>Stagelight — word-by-word lyric stages</title>
 <meta name="description" content="A library of hand-made lyric stages. Pick a song, press play: big word-by-word lyrics, a scene built for that track, a clock on top.">
 <meta name="theme-color" content="#000000">
-<meta property="og:title" content="Lyric Stage">
+<meta property="og:title" content="Stagelight">
 <meta property="og:description" content="Hand-made lyric stages for songs. Pick one and play.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0c'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='30' font-weight='bold' fill='%23ff5a3c' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
 <style>
@@ -164,7 +164,7 @@
 <main id="library">
   <div class="libwrap">
     <header class="lib-head">
-      <h1>Lyric Stage</h1>
+      <h1>Stagelight</h1>
       <p>Word-by-word lyric stages, one hand-built scene per song. Pick a song and press play.</p>
     </header>
     <div class="libbar">
@@ -173,7 +173,7 @@
     </div>
     <div id="grid"></div>
     <p id="libmsg">Loading songs…</p>
-    <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v3.0 · 2026-12-28</span></p>
+    <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v3.1 · 2026-12-28</span></p>
   </div>
 </main>
 
@@ -496,7 +496,7 @@
       el.frame.style.setProperty('--pulse', state.bass.toFixed(3));
     }
 
-    if (state.scene && state.ctx) {
+    if (state.ctx) {
       const L = state.lines[state.cur];
       let wordIndex = -1, wordProgress = 0;
       if (L) {
@@ -508,15 +508,68 @@
         }
       }
       const frozen = REDUCED.matches;
-      state.scene.draw(state.ctx, state.cw, state.ch, {
+      const frame = {
         t: frozen ? 0 : t, dt: frozen ? 0 : dt,
         bass: frozen ? 0 : state.bass,
         lineIndex: state.cur, wordIndex, wordProgress,
         accent: state.accent, playing: isPlaying(),
-      });
+      };
+      if (state.scene) state.scene.draw(state.ctx, state.cw, state.ch, frame);
+      else state.ctx.clearRect(0, 0, state.cw, state.ch);
+      drawStageLight(state.ctx, state.cw, state.ch, frame);
     }
   }
   requestAnimationFrame(loop);
+
+  /* ================================================================== *
+   *  Stage light — the shared light layer every song gets
+   * ================================================================== */
+  function drawStageLight(ctx, w, h, s) {
+    const t = s.t;
+    const flare = Math.min(1, s.bass * 0.6 + (s.wordProgress || 0) * 0.35);
+    const a = s.accent || [255, 90, 60];
+    // light is the accent lifted toward warm white
+    const cr = Math.round(a[0] * 0.45 + 255 * 0.55);
+    const cg = Math.round(a[1] * 0.45 + 240 * 0.55);
+    const cb = Math.round(a[2] * 0.45 + 220 * 0.55);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    const beams = [
+      { x: 0.10, ph: 0.0, dir: 1 },
+      { x: 0.90, ph: 2.1, dir: -1 },
+      { x: 0.50, ph: 4.0, dir: 0.55 },
+    ];
+    for (const b of beams) {
+      const sway = Math.sin(t * 0.22 + b.ph) * 0.10 + Math.sin(t * 0.07 + b.ph) * 0.05;
+      const topX = (b.x + sway) * w;
+      const spread = w * (0.075 + 0.02 * Math.sin(t * 0.3 + b.ph));
+      const targetX = topX + b.dir * w * (0.16 + 0.05 * Math.sin(t * 0.16 + b.ph));
+      const alpha = 0.055 + flare * 0.085 + 0.025 * Math.sin(t * 0.5 + b.ph);
+      const g = ctx.createLinearGradient(topX, 0, targetX, h);
+      g.addColorStop(0, `rgba(${cr},${cg},${cb},${Math.max(0, alpha).toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(${cr},${cg},${cb},${(Math.max(0, alpha) * 0.45).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(topX - spread * 0.4, 0);
+      ctx.lineTo(topX + spread * 0.4, 0);
+      ctx.lineTo(targetX + spread * 2.4, h);
+      ctx.lineTo(targetX - spread * 2.4, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // warm floor glow that rises with the beat
+    const fg = ctx.createLinearGradient(0, h * 0.74, 0, h);
+    fg.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+    fg.addColorStop(1, `rgba(${cr},${cg},${cb},${(0.045 + flare * 0.055).toFixed(3)})`);
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, h * 0.74, w, h * 0.26);
+
+    ctx.restore();
+  }
 
   /* ================================================================== *
    *  Palette from cover art
@@ -835,7 +888,7 @@
     el.stage.hidden = true;
     el.library.hidden = false;
     state.started = false;
-    document.title = 'Lyric Stage — word-by-word lyric stages';
+    document.title = 'Stagelight — word-by-word lyric stages';
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     try { if (state.yt && state.yt.pauseVideo) state.yt.pauseVideo(); } catch (e) {}
     if (state.audio) state.audio.pause();
@@ -972,7 +1025,7 @@
     el.stage.hidden = false;
     el.frame.style.setProperty('--c1', song.accent || '#ff5a3c');
     el.nowplaying.textContent = song.title + ' · ' + song.artist;
-    document.title = song.title + ' — Lyric Stage';
+    document.title = song.title + ' — Stagelight';
     if (location.hash !== '#s=' + song.id) history.replaceState(null, '', '#s=' + song.id);
     el.line.innerHTML = ''; el.nextline.textContent = '';
     el.canvas.classList.remove('on');

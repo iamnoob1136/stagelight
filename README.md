@@ -1,4 +1,4 @@
-# Lyric Stage
+# Stagelight
 
 Hand-made lyric stages. Pick a song, press play: big word-by-word lyrics, a clock on top,
 and an animated scene built for that track.
@@ -96,7 +96,7 @@ heavily (the lyrics sit there); no network, no imports; keep it under ~120 lines
 ## Deploy
 
 GitHub Pages: repo → **Settings → Pages → Deploy from a branch → main / (root)**.
-Live at `https://<user>.github.io/lyric-stage/`.
+Live at `https://iamnoob1136.github.io/stagelight/`.
 
 Note: the page needs to be served over http(s) (Pages does this). Opening `index.html`
 straight from disk blocks the `data/songs.json` fetch.
@@ -109,4 +109,4 @@ straight from disk blocks the `data/songs.json` fetch.
   still plays the scene.
 - Lyrics are fetched from LRCLIB at runtime; this repo never stores lyric text.
 
-v3.0 · 2026-12-28
+v3.1 · 2026-12-28
