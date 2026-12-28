@@ -17,6 +17,26 @@ Flow: library reads `data/songs.json` → you pick a song → the page loads tha
 module, embeds the YouTube player (blurred into the background), fetches synced lyrics from
 [LRCLIB](https://lrclib.net) and runs the word-by-word stage over the scene.
 
+## What you get on the stage
+
+- **Word-by-word lyrics** — the line is huge, each word lights and scales as it is sung.
+- **Three lyric styles** — Flow, Lens (words focus in from blur), Pulse (one word at a time).
+- **A scene per song** — drawn on canvas behind the lyrics; it reacts to the beat and to
+  each sung word (`wordIndex`, `wordProgress`).
+- **Lock-screen clock** — date + 24 h time, top centre.
+- **Progress bar** — click or drag along the bottom to seek.
+- **Prev / Next / Shuffle** — auto-advances when a video ends.
+- **Share** — copies a link that opens straight on this song (`#s=<id>`).
+- **Local file** — swap YouTube audio for a file from your device; turns on the real bass pulse.
+- **16:9 / 9:16** framing for reels, fullscreen, and a `?` key cheat-sheet.
+- Remembers style, ratio, shuffle and the per-song lyric offset between visits.
+
+## Controls
+
+`Space` play/pause · `←` `→` lyric offset ±0.25 s · `N` / `P` next / previous song ·
+`S` shuffle · `Y` lyric style · `T` 16:9 / 9:16 · `F` fullscreen · `?` help ·
+`Esc` back to the library. **Preview** plays the scene on a fake clock (no audio).
+
 ## Add a song
 
 Ask in chat: *"add <song> by <artist>"*. That is the whole process — the scene gets written,
@@ -52,7 +72,7 @@ A scene is an ES module with a default export:
 ```js
 export default {
   name: 'Crimson Haze',
-  init(w, h) {},          // optional — called on load and on resize
+  init(w, h) {},          // optional — called on load and on resize; reset any state here
   draw(ctx, w, h, s) {},  // called every frame; draw onto a cleared canvas
 };
 ```
@@ -73,13 +93,6 @@ export default {
 Rules for a good scene: `ctx.clearRect(0, 0, w, h)` first; never draw over the middle too
 heavily (the lyrics sit there); no network, no imports; keep it under ~120 lines.
 
-## Controls
-
-`Space` play/pause · `←` `→` lyric offset ±0.25 s · `T` 16:9 / 9:16 · `Y` lyric style
-(Flow / Lens / Pulse) · `F` fullscreen · `Esc` back to the library.
-**Preview** plays the scene on a fake clock (no audio). **Local file** swaps the YouTube
-audio for a file from your device and turns on the real bass pulse.
-
 ## Deploy
 
 GitHub Pages: repo → **Settings → Pages → Deploy from a branch → main / (root)**.
@@ -96,4 +109,4 @@ straight from disk blocks the `data/songs.json` fetch.
   still plays the scene.
 - Lyrics are fetched from LRCLIB at runtime; this repo never stores lyric text.
 
-v2.0 · 2026-12-28
+v3.0 · 2026-12-28

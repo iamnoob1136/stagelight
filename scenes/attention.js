@@ -1,5 +1,6 @@
 // Scene: Crimson Haze — for "Attention" by Charlie Puth.
 // Slow red haze that breathes, a record spinning in thin arcs, embers drifting outward.
+// Every sung word sends a soft ring out from the centre.
 
 const BLOBS = [
   { x: 0.30, y: 0.42, r: 0.62, c: [255, 90, 60], ph: 0.0 },
@@ -8,6 +9,9 @@ const BLOBS = [
 ];
 
 let embers = [];
+let pings = [];
+let lastWord = -99;
+let lastLine = -99;
 
 export default {
   name: 'Crimson Haze',
@@ -19,13 +23,25 @@ export default {
       sp: 0.010 + (i % 7) * 0.004,
       sz: 0.8 + (i % 3) * 0.9,
     }));
+    pings = [];
+    lastWord = -99;
+    lastLine = -99;
   },
 
   draw(ctx, w, h, s) {
     const t = s.t;
     const cx = w * 0.5, cy = h * 0.5;
     const m = Math.max(w, h);
+    const base = Math.min(w, h);
     ctx.clearRect(0, 0, w, h);
+
+    // a word was just sung → ring out
+    if (s.wordIndex !== lastWord || s.lineIndex !== lastLine) {
+      lastWord = s.wordIndex;
+      lastLine = s.lineIndex;
+      if (s.wordIndex >= 0) pings.push(s.t);
+      if (pings.length > 6) pings.shift();
+    }
 
     // drifting colour haze
     for (const b of BLOBS) {
@@ -44,7 +60,6 @@ export default {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(t * 0.06);
-    const base = Math.min(w, h);
     for (let i = 0; i < 5; i++) {
       const rad = base * (0.15 + i * 0.075) * (1 + s.bass * 0.05);
       ctx.beginPath();
@@ -54,6 +69,19 @@ export default {
       ctx.stroke();
     }
     ctx.restore();
+
+    // word pings
+    for (const p of pings) {
+      const age = t - p;
+      if (age < 0 || age > 1.3) continue;
+      const k = age / 1.3;
+      const rad = base * (0.12 + k * 0.52);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, 6.2832);
+      ctx.strokeStyle = `rgba(255,190,150,${((1 - k) * 0.22).toFixed(3)})`;
+      ctx.lineWidth = 2 - k * 1.4;
+      ctx.stroke();
+    }
 
     // embers drifting out
     for (const d of embers) {

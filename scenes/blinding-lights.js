@@ -1,22 +1,31 @@
 // Scene: Neon Horizon — for "Blinding Lights" by The Weeknd.
 // A striped synthwave sun sinking into a perspective grid, with light streaks on the road.
+// The sun swells a little with every word, and brightens on the beat.
+
+let flare = 0;
+let lastWord = -99;
 
 export default {
   name: 'Neon Horizon',
 
-  init() {},
+  init() { flare = 0; lastWord = -99; },
 
   draw(ctx, w, h, s) {
     const t = s.t;
     const hy = h * 0.60;                 // horizon
     const cx = w * 0.5;
-    const r = Math.min(w, h) * 0.22 * (1 + s.bass * 0.05);
     ctx.clearRect(0, 0, w, h);
+
+    if (s.wordIndex !== lastWord) { lastWord = s.wordIndex; flare = 1; }
+    flare = Math.max(0, flare - (s.dt || 0) * 1.8);
+
+    const swell = 1 + s.bass * 0.05 + (s.wordProgress || 0) * 0.02 + flare * 0.03;
+    const r = Math.min(w, h) * 0.22 * swell;
 
     // sky glow
     let g = ctx.createLinearGradient(0, 0, 0, hy);
     g.addColorStop(0, 'rgba(20,8,40,0)');
-    g.addColorStop(1, 'rgba(255,60,140,0.16)');
+    g.addColorStop(1, `rgba(255,60,140,${(0.16 + flare * 0.10).toFixed(3)})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, hy);
 
@@ -30,7 +39,8 @@ export default {
       if (gap) continue;
       const mid = (y0 + y1) / 2;
       const half = Math.sqrt(Math.max(0, r * r - (hy - mid) * (hy - mid)));
-      ctx.fillStyle = `rgba(255,${Math.round(205 - 130 * prog)},${Math.round(120 - 70 * prog)},0.92)`;
+      const bright = Math.min(255, Math.round(205 + flare * 40 - 130 * prog));
+      ctx.fillStyle = `rgba(255,${bright},${Math.round(120 - 70 * prog)},0.92)`;
       ctx.fillRect(cx - half, y0, half * 2, y1 - y0 + 0.6);
     }
 
@@ -61,7 +71,7 @@ export default {
     // light streaks along the road
     for (let i = 0; i < 8; i++) {
       const side = i % 2 ? 1 : -1;
-      const p = ((i * 0.37 + t * 0.42) % 1);
+      const p = ((i * 0.37 + t * (0.42 + flare * 0.2)) % 1);
       const y = hy + (h - hy) * (p * p);
       const len = 24 + p * 90;
       const x = cx + side * (w * 0.10 + p * w * 0.34);
