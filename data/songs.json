@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "updated": "2026-12-28",
+  "songs": [
+    {
+      "id": "attention",
+      "title": "Attention",
+      "artist": "Charlie Puth",
+      "videoId": "nfs8NYg7yQM",
+      "duration": 232,
+      "scene": "scenes/attention.js",
+      "sceneName": "Crimson Haze",
+      "accent": "#ff5a3c",
+      "note": "slow red haze, vinyl rings, drifting embers"
+    },
+    {
+      "id": "apt",
+      "title": "APT.",
+      "artist": "ROSÉ & Bruno Mars",
+      "videoId": "ekr2nIex040",
+      "duration": 170,
+      "scene": "scenes/apt.js",
+      "sceneName": "Marquee Grid",
+      "accent": "#ff3b6b",
+      "note": "game-show tile grid flashing on the beat"
+    },
+    {
+      "id": "blinding-lights",
+      "title": "Blinding Lights",
+      "artist": "The Weeknd",
+      "videoId": "4NRXx6U8ABQ",
+      "duration": 263,
+      "scene": "scenes/blinding-lights.js",
+      "sceneName": "Neon Horizon",
+      "accent": "#ff3c8c",
+      "note": "synthwave sun, perspective grid, light streaks"
+    }
+  ]
+}

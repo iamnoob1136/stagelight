@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyric Stage — word-by-word lyric stages</title>
+<meta name="description" content="A library of hand-made lyric stages. Pick a song, press play: big word-by-word lyrics, a scene built for that track, a clock on top.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Lyric Stage">
+<meta property="og:description" content="Hand-made lyric stages for songs. Pick one and play.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0c'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='30' font-weight='bold' fill='%23ff5a3c' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+<style>
+  :root{ --c1:#ff5a3c; --ink:#fff; --pulse:0; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#050506;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body{overflow:hidden}
+  button,input,textarea{font:inherit;color:inherit}
+  [hidden]{display:none !important}
+
+  /* ---------------- library ---------------- */
+  #library{position:fixed;inset:0;overflow:auto;padding:36px 20px 60px;
+    background:radial-gradient(90% 60% at 50% 0%, #1a0d12 0%, #050506 62%)}
+  .libwrap{width:min(980px,100%);margin:0 auto}
+  .lib-head h1{margin:0 0 6px;font-size:clamp(26px,4vw,38px);letter-spacing:-.02em}
+  .lib-head p{margin:0 0 22px;opacity:.6;font-size:14px;line-height:1.5}
+  #search{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+    border-radius:14px;padding:13px 16px;font-size:15px;outline:none;margin-bottom:18px}
+  #search:focus{border-color:var(--c1)}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:18px;
+    overflow:hidden;display:flex;flex-direction:column;transition:transform .18s ease, border-color .18s ease}
+  .card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.25)}
+  .thumb{aspect-ratio:16/9;background-size:cover;background-position:center;background-color:#111}
+  .cmeta{padding:12px 14px 4px}
+  .cmeta h3{margin:0;font-size:16px;letter-spacing:-.01em}
+  .cmeta p{margin:2px 0 0;font-size:13px;opacity:.6}
+  .cmeta .scene{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.45;margin-top:6px}
+  .cbtns{display:flex;gap:8px;padding:10px 14px 14px}
+  .cbtns button{flex:1;border:none;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;cursor:pointer;
+    background:var(--c1);color:#160803}
+  .cbtns button.ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14)}
+  #libmsg{font-size:13px;opacity:.6;margin:16px 0 0}
+  .lib-foot{font-size:11.5px;opacity:.42;margin-top:26px;letter-spacing:.03em}
+
+  /* ---------------- stage ---------------- */
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+  #frame{position:relative;width:100%;height:100%;overflow:hidden;background:#050506;
+    container-type:size;isolation:isolate}
+  #stage.ratio-916 #frame{width:auto;height:100%;aspect-ratio:9/16;max-width:100%}
+
+  .bg{position:absolute;inset:-6%;z-index:0;overflow:hidden}
+  #ytplayer{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:max(100%,177.78vh);height:max(100%,56.25vw);
+    filter:blur(42px) saturate(1.45) brightness(.55);opacity:.85;pointer-events:none}
+  #art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(1.2);
+    min-width:100%;min-height:100%;object-fit:cover;
+    filter:blur(42px) saturate(1.4) brightness(.5);opacity:.9;display:none}
+  #tint{position:absolute;inset:0;z-index:1;background:
+    radial-gradient(120% 90% at 50% 45%, color-mix(in srgb, var(--c1) 30%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.62))}
+  #scene{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
+  #vignette{position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(90% 75% at 50% 50%, transparent 42%, rgba(0,0,0,.7) 100%)}
+
+  #clock{position:absolute;z-index:3;top:5.5cqh;left:0;right:0;text-align:center;pointer-events:none}
+  #clockDate{font-size:clamp(11px,1.5cqw,20px);letter-spacing:.14em;text-transform:uppercase;
+    opacity:.72;font-weight:600}
+  #clockTime{font-size:clamp(30px,6.4cqw,104px);font-weight:300;line-height:1.02;
+    letter-spacing:.01em;margin-top:.1em;font-variant-numeric:tabular-nums;
+    text-shadow:0 4px 34px rgba(0,0,0,.55)}
+
+  #lyricwrap{position:absolute;z-index:3;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:0 7cqw 6cqh;text-align:center;
+    transform:scale(calc(1 + var(--pulse) * .028));transition:transform .07s linear}
+  #line{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;
+    gap:.18em .3em;max-width:100%;line-height:1.06;font-weight:800;
+    font-size:clamp(26px,8.4cqw,148px);letter-spacing:-.02em;text-wrap:balance}
+  #line.in .w{animation:rise .42s cubic-bezier(.2,.7,.2,1) backwards}
+  @keyframes rise{from{transform:translateY(.34em) scale(.94);opacity:0}to{transform:none;opacity:1}}
+  .w{display:inline-block;opacity:.24;transition:opacity .18s ease, transform .22s cubic-bezier(.2,1.4,.3,1), text-shadow .25s ease;
+    text-shadow:0 2px 18px rgba(0,0,0,.45);will-change:transform,opacity}
+  .w.up{opacity:.26}
+  .w.past{opacity:.52}
+  .w.now{opacity:1;transform:scale(1.16) translateY(-.03em);
+    text-shadow:0 0 .42em color-mix(in srgb, var(--c1) 70%, transparent), 0 6px 30px rgba(0,0,0,.6)}
+  #nextline{margin-top:1.4cqh;font-size:clamp(13px,2.1cqw,32px);font-weight:600;opacity:.28;
+    letter-spacing:.005em;max-width:88%}
+
+  #frame[data-style="lens"] .w{filter:blur(9px);opacity:.5;
+    transition:filter .26s ease, opacity .26s ease, transform .26s cubic-bezier(.2,1.4,.3,1), text-shadow .25s ease}
+  #frame[data-style="lens"] .w.now{filter:blur(0);opacity:1;transform:scale(1.1)}
+  #frame[data-style="lens"] .w.past{filter:blur(0);opacity:.55}
+  #frame[data-style="pulse"] .w{opacity:.08;transform:scale(.9)}
+  #frame[data-style="pulse"] .w.now{opacity:1;transform:scale(1.32) translateY(-.04em)}
+  #frame[data-style="pulse"] .w.past{opacity:.1}
+  #frame[data-style="pulse"] #nextline{opacity:.16}
+
+  #status{position:absolute;z-index:4;left:50%;bottom:11cqh;transform:translateX(-50%);
+    font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.55;pointer-events:none;
+    text-align:center;max-width:80%}
+  #status:empty{display:none}
+
+  #hud{position:absolute;z-index:5;left:50%;bottom:3.2cqh;transform:translateX(-50%) translateY(8px);
+    display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:999px;
+    background:rgba(14,14,18,.62);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);
+    opacity:0;pointer-events:none;transition:opacity .3s ease, transform .3s ease;white-space:nowrap}
+  #stage.ui #hud{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+  #hud button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+    border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;line-height:1.2}
+  #hud button:hover{background:rgba(255,255,255,.16)}
+  #hud .time{font-size:12px;opacity:.62;font-variant-numeric:tabular-nums;padding:0 6px}
+
+  #autoplay{position:absolute;z-index:6;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.45)}
+  #autoplay.show{display:flex}
+  #autoplay button{border:none;border-radius:999px;padding:16px 34px;font-size:17px;font-weight:800;
+    background:var(--c1);color:#160803;cursor:pointer;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+
+<main id="library">
+  <div class="libwrap">
+    <header class="lib-head">
+      <h1>Lyric Stage</h1>
+      <p>Word-by-word lyric stages, one hand-built scene per song. Pick a song and press play.</p>
+    </header>
+    <input id="search" type="search" placeholder="Search songs or artists…" autocomplete="off">
+    <div id="grid"></div>
+    <p id="libmsg">Loading songs…</p>
+    <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v2.0 · 2026-12-28</span></p>
+  </div>
+</main>
+
+<section id="stage" class="ratio-16" hidden>
+  <div id="frame" data-style="flow">
+    <div class="bg">
+      <div id="ytplayer"></div>
+      <img id="art" alt="">
+    </div>
+    <div id="tint"></div>
+    <canvas id="scene"></canvas>
+    <div id="vignette"></div>
+
+    <div id="clock">
+      <div id="clockDate">—</div>
+      <div id="clockTime">--:--</div>
+    </div>
+
+    <div id="lyricwrap">
+      <div id="line"></div>
+      <div id="nextline"></div>
+    </div>
+
+    <div id="status"></div>
+    <div id="autoplay"><button id="btnAutoplay">Click to play</button></div>
+
+    <div id="hud">
+      <button id="btnPlay" title="Space">Pause</button>
+      <button id="btnBack" title="Left arrow">−0.25s</button>
+      <button id="btnFwd" title="Right arrow">+0.25s</button>
+      <button id="btnStyle" title="Y">Style: Flow</button>
+      <button id="btnRatio" title="T">16:9</button>
+      <button id="btnLocal" title="Use a local audio file">Local file</button>
+      <button id="btnLibrary" title="Esc">Library</button>
+      <button id="btnFull" title="F">Fullscreen</button>
+      <span class="time" id="hudTime">0:00</span>
+    </div>
+  </div>
+</section>
+
+<input id="file" type="file" accept="audio/*" hidden>
+
+<script type="module">
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const el = {
+    library: $('#library'), stage: $('#stage'), frame: $('#frame'),
+    grid: $('#grid'), search: $('#search'), libmsg: $('#libmsg'), count: $('#count'),
+    ytplayer: $('#ytplayer'), art: $('#art'), canvas: $('#scene'),
+    clockDate: $('#clockDate'), clockTime: $('#clockTime'),
+    line: $('#line'), nextline: $('#nextline'), status: $('#status'),
+    hud: $('#hud'), hudTime: $('#hudTime'),
+    file: $('#file'),
+  };
+
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (sec) => { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+
+  const state = {
+    songs: [], song: null, scene: null, ctx: null, cw: 0, ch: 0,
+    mode: 'none',            // 'yt' | 'local' | 'demo'
+    yt: null, ytReady: false,
+    audio: null, audioCtx: null, analyser: null, freqData: null,
+    lines: [], cur: -2, offset: 0,
+    demoStart: 0, duration: 240,
+    started: false, style: 'flow', bass: 0,
+    accent: [255, 90, 60],
+  };
+
+  /* ================================================================== *
+   *  LRC parsing
+   * ================================================================== */
+  const TIME_RE = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+  const TAG_RE  = /<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>/g;
+  const secOf = (m) => (+m[1]) * 60 + (+m[2]) + (m[3] ? (+m[3].padEnd(3, '0')) / 1000 : 0);
+
+  function parseLRC(text) {
+    const out = [];
+    let offset = 0;
+    for (const raw of String(text).split(/\r?\n/)) {
+      const row = raw.trim();
+      if (!row) continue;
+      const om = row.match(/^\[offset:\s*([+-]?\d+)\s*\]$/i);
+      if (om) { offset = parseInt(om[1], 10) / 1000; continue; }
+      const stamps = [...row.matchAll(TIME_RE)].map(secOf);
+      if (!stamps.length) continue;
+      const body = row.replace(TIME_RE, '').trim();
+      for (const t of stamps) out.push({ time: t - offset, body });
+    }
+    out.sort((a, b) => a.time - b.time);
+    return out;
+  }
+
+  function wordsFromPlain(plain, t0, t1) {
+    const words = plain.split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const span = Math.max(0.25, t1 - t0);
+    const total = words.reduce((a, w) => a + w.length + 1, 0);
+    let acc = 0;
+    return words.map((w) => {
+      const t = t0 + span * (acc / total);
+      acc += w.length + 1;
+      return { t, text: w };
+    });
+  }
+
+  function buildLine(body, t0, t1) {
+    const marks = [];
+    let m;
+    TAG_RE.lastIndex = 0;
+    while ((m = TAG_RE.exec(body))) marks.push({ t: secOf(m), s: m.index, e: m.index + m[0].length });
+    const plain = body.replace(TAG_RE, ' ').replace(/\s+/g, ' ').trim();
+    if (!marks.length) return { text: plain, words: wordsFromPlain(plain, t0, t1) };
+    const words = [];
+    for (let i = 0; i < marks.length; i++) {
+      const from = marks[i].e;
+      const to = i + 1 < marks.length ? marks[i + 1].s : body.length;
+      const seg = body.slice(from, to).trim();
+      if (!seg) continue;
+      const nextT = i + 1 < marks.length ? marks[i + 1].t : Math.max(t1, marks[i].t + 0.4);
+      words.push(...wordsFromPlain(seg, marks[i].t, Math.max(nextT, marks[i].t + 0.25)));
+    }
+    if (!words.length) return { text: plain, words: wordsFromPlain(plain, t0, t1) };
+    return { text: plain, words };
+  }
+
+  function buildLines(lrcText, duration) {
+    const raw = parseLRC(lrcText);
+    const lines = [];
+    for (let i = 0; i < raw.length; i++) {
+      const t0 = raw[i].time;
+      let t1 = i + 1 < raw.length ? raw[i + 1].time : (duration || t0 + 5);
+      if (!(t1 > t0)) t1 = t0 + 0.6;
+      const { text, words } = buildLine(raw[i].body, t0, t1);
+      if (!text) continue;
+      lines.push({ time: t0, end: t1, text, words });
+    }
+    return lines;
+  }
+
+  /* ================================================================== *
+   *  Time source + playback
+   * ================================================================== */
+  function now() {
+    if (state.mode === 'yt' && state.yt && state.ytReady) {
+      try { return state.yt.getCurrentTime() || 0; } catch (e) { return 0; }
+    }
+    if (state.mode === 'local' && state.audio) return state.audio.currentTime || 0;
+    if (state.mode === 'demo') return ((performance.now() - state.demoStart) / 1000) % (state.duration || 240);
+    return 0;
+  }
+
+  function isPlaying() {
+    if (state.mode === 'yt' && state.yt && state.ytReady) { try { return state.yt.getPlayerState() === 1; } catch (e) { return false; } }
+    if (state.mode === 'local' && state.audio) return !state.audio.paused;
+    if (state.mode === 'demo') return true;
+    return false;
+  }
+
+  /* ================================================================== *
+   *  Lyric rendering
+   * ================================================================== */
+  let spans = [];
+
+  function findLine(t) {
+    const L = state.lines;
+    let lo = 0, hi = L.length - 1, ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (L[mid].time <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return ans;
+  }
+
+  function renderLine(i) {
+    spans = [];
+    if (i < 0) {
+      el.line.innerHTML = '';
+      el.nextline.textContent = state.lines[0] ? state.lines[0].text : '';
+      return;
+    }
+    const L = state.lines[i];
+    el.line.innerHTML = '';
+    for (const w of L.words) {
+      const s = document.createElement('span');
+      s.className = 'w up';
+      s.textContent = w.text;
+      s.style.animationDelay = (spans.length * 35) + 'ms';
+      el.line.appendChild(s);
+      spans.push(s);
+    }
+    el.line.classList.remove('in');
+    void el.line.offsetWidth;
+    el.line.classList.add('in');
+    el.nextline.textContent = state.lines[i + 1] ? state.lines[i + 1].text : '';
+  }
+
+  function updateWords(t) {
+    const L = state.lines[state.cur];
+    if (!L) return;
+    let active = -1;
+    for (let k = 0; k < L.words.length; k++) { if (t >= L.words[k].t) active = k; else break; }
+    for (let k = 0; k < spans.length; k++) {
+      const cls = k === active ? 'now' : (k < active ? 'past' : 'up');
+      const s = spans[k];
+      if (s._c !== cls) { s._c = cls; s.className = 'w ' + cls; }
+    }
+  }
+
+  /* clock */
+  function tickClock() {
+    const d = new Date();
+    el.clockDate.textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    el.clockTime.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* ================================================================== *
+   *  Canvas + scene loop
+   * ================================================================== */
+  function resizeCanvas() {
+    const r = el.frame.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    el.canvas.width = Math.round(w * dpr);
+    el.canvas.height = Math.round(h * dpr);
+    state.ctx = el.canvas.getContext('2d');
+    state.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.cw = w; state.ch = h;
+    if (state.scene && state.scene.init) state.scene.init(w, h);
+  }
+  window.addEventListener('resize', () => { if (!el.stage.hidden) resizeCanvas(); });
+
+  let lastT = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!state.started) { lastT = ts; return; }
+    const dt = Math.min(0.1, Math.max(0, (ts - lastT) / 1000)); lastT = ts;
+    const t = now() + state.offset;
+
+    const idx = findLine(t);
+    if (idx !== state.cur) { state.cur = idx; renderLine(idx); }
+    updateWords(t);
+    el.hudTime.textContent = fmt(now());
+
+    if (state.mode === 'yt' && state.ytReady) {
+      const ap = $('#autoplay');
+      if (ap.classList.contains('show')) {
+        let st = -1; try { st = state.yt.getPlayerState(); } catch (e) {}
+        if (st === 1) ap.classList.remove('show');
+      }
+    }
+
+    if (state.analyser && state.freqData) {
+      state.analyser.getByteFrequencyData(state.freqData);
+      let sum = 0; const n = Math.min(10, state.freqData.length);
+      for (let i = 0; i < n; i++) sum += state.freqData[i];
+      state.bass = (sum / n) / 255;
+      el.frame.style.setProperty('--pulse', state.bass.toFixed(3));
+    }
+
+    if (state.scene && state.ctx) {
+      const L = state.lines[state.cur];
+      let wordIndex = -1, wordProgress = 0;
+      if (L) {
+        for (let k = 0; k < L.words.length; k++) if (t >= L.words[k].t) wordIndex = k;
+        if (wordIndex >= 0) {
+          const t0 = L.words[wordIndex].t;
+          const t1 = wordIndex + 1 < L.words.length ? L.words[wordIndex + 1].t : L.end;
+          wordProgress = Math.min(1, Math.max(0, (t - t0) / Math.max(0.05, t1 - t0)));
+        }
+      }
+      state.scene.draw(state.ctx, state.cw, state.ch, {
+        t, dt, bass: state.bass, lineIndex: state.cur, wordIndex, wordProgress,
+        accent: state.accent, playing: isPlaying(),
+      });
+    }
+  }
+  requestAnimationFrame(loop);
+
+  /* ================================================================== *
+   *  Palette from cover art
+   * ================================================================== */
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0; const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0));
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+
+  function applyPaletteFromImage(img) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 32;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, 32, 32);
+      const data = ctx.getImageData(0, 0, 32, 32).data;
+      let best = null, bestScore = -1;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const [h, s, l] = rgbToHsl(r, g, b);
+        const score = s * (1 - Math.abs(l - 0.5) * 1.6);
+        if (score > bestScore) { bestScore = score; best = [r, g, b]; }
+      }
+      if (best && bestScore > 0.12) {
+        state.accent = best;
+        el.frame.style.setProperty('--c1', `rgb(${best[0]},${best[1]},${best[2]})`);
+      }
+    } catch (e) { /* cross-origin taint — keep the song's own accent */ }
+  }
+
+  function setArt(url) {
+    if (!url) { el.art.style.display = 'none'; return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { el.art.src = url; el.art.style.display = 'block'; applyPaletteFromImage(img); };
+    img.onerror = () => { el.art.src = url; el.art.style.display = 'block'; };
+    img.src = url;
+  }
+
+  /* ================================================================== *
+   *  YouTube player
+   * ================================================================== */
+  let ytApiPromise = null;
+  function loadYTAPI() {
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise((resolve, reject) => {
+      if (window.YT && window.YT.Player) return resolve();
+      window.onYouTubeIframeAPIReady = () => resolve();
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => reject(new Error('Could not load the YouTube player script — check your connection.'));
+      document.head.appendChild(s);
+      setTimeout(() => { if (!(window.YT && window.YT.Player)) reject(new Error('YouTube player timed out.')); }, 12000);
+    });
+    return ytApiPromise;
+  }
+
+  const YT_ERR = {
+    2: 'That video id is invalid.',
+    5: 'YouTube cannot play this video in an embedded player.',
+    100: 'That video is private or has been removed.',
+    101: 'The owner does not allow this video to be embedded — try the Preview button instead.',
+    150: 'The owner does not allow this video to be embedded — try the Preview button instead.',
+  };
+
+  function createYTPlayer(videoId) {
+    return loadYTAPI().then(() => new Promise((resolve, reject) => {
+      const host = document.createElement('div');
+      host.id = 'ytplayer';
+      el.ytplayer.replaceWith(host);
+      el.ytplayer = host;
+      const player = new window.YT.Player(host, {
+        videoId, width: '1280', height: '720',
+        playerVars: { autoplay: 0, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
+        events: {
+          onReady: () => { state.yt = player; state.ytReady = true; resolve(player); },
+          onError: (e) => reject(new Error(YT_ERR[e.data] || ('YouTube player error (code ' + e.data + ').'))),
+        },
+      });
+      state.yt = player;
+    }));
+  }
+
+  /* ================================================================== *
+   *  LRCLIB lookup (cached)
+   * ================================================================== */
+  const LSCACHE_KEY = 'ls_lrc_cache_v2';
+  function cacheGet(k) { try { const m = JSON.parse(localStorage.getItem(LSCACHE_KEY) || '{}'); return m[k] || null; } catch (e) { return null; } }
+  function cacheSet(k, v) {
+    try {
+      const m = JSON.parse(localStorage.getItem(LSCACHE_KEY) || '{}');
+      m[k] = v;
+      const keys = Object.keys(m);
+      if (keys.length > 25) delete m[keys[0]];
+      localStorage.setItem(LSCACHE_KEY, JSON.stringify(m));
+    } catch (e) {}
+  }
+
+  async function lrcFetch(url) {
+    try {
+      const r = await fetch(url, { headers: { 'X-User-Agent': 'LyricStage v2.0 (https://github.com)' } });
+      if (r.ok || r.status === 404) return r;
+    } catch (e) { /* CORS preflight may reject the custom header — retry plain */ }
+    return fetch(url);
+  }
+
+  async function searchLyrics(title, artist) {
+    const key = (title + '|' + artist).toLowerCase().trim();
+    const cached = cacheGet(key);
+    if (cached) return cached;
+    const p = new URLSearchParams();
+    if (title) p.set('track_name', title);
+    if (artist) p.set('artist_name', artist);
+    if (!title) p.set('q', (title + ' ' + artist).trim());
+    let r = await lrcFetch('https://lrclib.net/api/search?' + p.toString());
+    if (r.status === 429) throw new Error('LRCLIB rate limit — retry in ' + (r.headers.get('Retry-After') || 'a few') + 's');
+    let arr = r.ok ? await r.json() : [];
+    if (!arr.length) {
+      const q = new URLSearchParams({ q: (title + ' ' + artist).trim() });
+      r = await lrcFetch('https://lrclib.net/api/search?' + q.toString());
+      arr = r.ok ? await r.json() : [];
+    }
+    arr = arr || [];
+    if (arr.length) cacheSet(key, arr);
+    return arr;
+  }
+
+  function pickLyrics(list, song) {
+    const synced = list.filter((x) => x.syncedLyrics);
+    const pool = synced.length ? synced : list.filter((x) => x.plainLyrics);
+    if (!pool.length) return null;
+    if (song.duration) {
+      pool.sort((a, b) => Math.abs((a.duration || 0) - song.duration) - Math.abs((b.duration || 0) - song.duration));
+    }
+    return pool[0];
+  }
+
+  /* ================================================================== *
+   *  Library
+   * ================================================================== */
+  function renderGrid() {
+    const q = (el.search.value || '').toLowerCase().trim();
+    const list = state.songs.filter((s) =>
+      !q || (s.title + ' ' + s.artist + ' ' + (s.sceneName || '')).toLowerCase().includes(q));
+    el.grid.innerHTML = '';
+    for (const s of list) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML =
+        `<div class="thumb" style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(s.videoId)}/hqdefault.jpg)"></div>
+         <div class="cmeta">
+           <h3>${esc(s.title)}</h3>
+           <p>${esc(s.artist)}</p>
+           <p class="scene">${esc(s.sceneName || 'Scene')}</p>
+         </div>
+         <div class="cbtns">
+           <button class="play">Play</button>
+           <button class="ghost preview">Preview</button>
+         </div>`;
+      card.querySelector('.play').onclick = () => openSong(s, { preview: false });
+      card.querySelector('.preview').onclick = () => openSong(s, { preview: true });
+      el.grid.appendChild(card);
+    }
+    el.count.textContent = state.songs.length;
+    el.libmsg.textContent = list.length ? '' : 'No songs match — ask in chat to add one.';
+  }
+
+  el.search.addEventListener('input', renderGrid);
+
+  async function loadSongs() {
+    try {
+      const r = await fetch('data/songs.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      state.songs = data.songs || [];
+      renderGrid();
+    } catch (e) {
+      el.libmsg.textContent = 'Could not load the song list: ' + (e.message || e) +
+        '. (If you opened this file directly, serve it over http instead — GitHub Pages does that.)';
+    }
+  }
+
+  /* ================================================================== *
+   *  Stage control
+   * ================================================================== */
+  function setStatus(text) { el.status.textContent = text || ''; }
+
+  function startPlayback() {
+    state.started = true;
+    el.stage.classList.add('ui');
+    pokeHud();
+    if (state.mode === 'yt' && state.yt && state.ytReady) {
+      try { state.yt.playVideo(); } catch (e) {}
+      setTimeout(checkAutoplay, 1400);
+    }
+    if (state.mode === 'local' && state.audio) { state.audio.play().catch(() => {}); if (state.audioCtx) state.audioCtx.resume(); }
+    if (state.mode === 'demo') state.demoStart = performance.now();
+  }
+
+  function checkAutoplay() {
+    if (state.mode !== 'yt' || !state.yt || !state.ytReady) return;
+    let st = -1;
+    try { st = state.yt.getPlayerState(); } catch (e) {}
+    $('#autoplay').classList.toggle('show', st !== 1 && st !== 3);
+  }
+  $('#btnAutoplay').onclick = () => {
+    $('#autoplay').classList.remove('show');
+    try { state.yt.playVideo(); } catch (e) {}
+  };
+
+  let hudTimer = 0;
+  function pokeHud() {
+    el.stage.classList.add('ui');
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => { if (el.stage.hidden) return; el.stage.classList.remove('ui'); }, 2600);
+  }
+  ['mousemove', 'pointerdown', 'touchstart', 'keydown'].forEach((ev) =>
+    window.addEventListener(ev, pokeHud, { passive: true }));
+
+  function togglePlay() {
+    if (state.mode === 'yt' && state.yt && state.ytReady) {
+      if (state.yt.getPlayerState() === 1) state.yt.pauseVideo(); else state.yt.playVideo();
+    } else if (state.mode === 'local' && state.audio) {
+      if (state.audio.paused) { state.audio.play().catch(() => {}); if (state.audioCtx) state.audioCtx.resume(); }
+      else state.audio.pause();
+    } else if (state.mode === 'demo') {
+      state.demoStart = performance.now();
+    }
+    setTimeout(syncPlayLabel, 120);
+  }
+  function syncPlayLabel() {
+    if (el.stage.hidden) return;
+    $('#btnPlay').textContent = isPlaying() ? 'Pause' : 'Play';
+  }
+  setInterval(syncPlayLabel, 500);
+
+  function toggleRatio() {
+    const v = el.stage.classList.toggle('ratio-916');
+    el.stage.classList.toggle('ratio-16', !v);
+    $('#btnRatio').textContent = v ? '9:16' : '16:9';
+    LS.set('ls_ratio', v ? '916' : '16');
+    setTimeout(resizeCanvas, 60);
+  }
+
+  const STYLES = ['flow', 'lens', 'pulse'];
+  function setStyle(s, save) {
+    if (STYLES.indexOf(s) < 0) s = 'flow';
+    state.style = s;
+    el.frame.dataset.style = s;
+    $('#btnStyle').textContent = 'Style: ' + s[0].toUpperCase() + s.slice(1);
+    if (save !== false) LS.set('ls_style', s);
+  }
+  function cycleStyle() {
+    const i = STYLES.indexOf(state.style);
+    setStyle(STYLES[(i + 1) % STYLES.length]);
+  }
+
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else el.stage.requestFullscreen && el.stage.requestFullscreen().catch(() => {});
+  }
+
+  function backToLibrary() {
+    el.stage.hidden = true;
+    el.library.hidden = false;
+    state.started = false;
+    document.title = 'Lyric Stage — word-by-word lyric stages';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    try { if (state.yt && state.yt.pauseVideo) state.yt.pauseVideo(); } catch (e) {}
+    if (state.audio) state.audio.pause();
+  }
+
+  $('#btnPlay').onclick = togglePlay;
+  $('#btnBack').onclick = () => { state.offset -= 0.25; pokeHud(); };
+  $('#btnFwd').onclick = () => { state.offset += 0.25; pokeHud(); };
+  $('#btnStyle').onclick = cycleStyle;
+  $('#btnRatio').onclick = toggleRatio;
+  $('#btnFull').onclick = toggleFull;
+  $('#btnLibrary').onclick = backToLibrary;
+
+  $('#btnLocal').onclick = () => el.file.click();
+  el.file.addEventListener('change', () => {
+    const f = el.file.files && el.file.files[0];
+    if (!f) return;
+    if (state.audio) state.audio.pause();
+    state.mode = 'local';
+    const audio = new Audio(URL.createObjectURL(f));
+    state.audio = audio;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      const src = ctx.createMediaElementSource(audio);
+      const an = ctx.createAnalyser();
+      an.fftSize = 512; an.smoothingTimeConstant = 0.82;
+      src.connect(an); an.connect(ctx.destination);
+      state.audioCtx = ctx; state.analyser = an; state.freqData = new Uint8Array(an.frequencyBinCount);
+    } catch (e) { /* no analyser — visuals still run, just no bass pulse */ }
+    audio.play().catch(() => {});
+    if (state.audioCtx) state.audioCtx.resume();
+    state.started = true;
+    setStatus('');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (el.stage.hidden) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowLeft') { state.offset -= 0.25; }
+    else if (e.code === 'ArrowRight') { state.offset += 0.25; }
+    else if (e.key === 'f' || e.key === 'F') toggleFull();
+    else if (e.key === 't' || e.key === 'T') toggleRatio();
+    else if (e.key === 'y' || e.key === 'Y') cycleStyle();
+    else if (e.key === 'Escape') backToLibrary();
+  });
+
+  /* ================================================================== *
+   *  Open a song
+   * ================================================================== */
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  async function openSong(song, opts = {}) {
+    const preview = !!opts.preview;
+    state.song = song;
+    state.lines = []; state.cur = -2; state.offset = 0;
+    state.started = false; state.bass = 0; state.cur = -2;
+    state.accent = hexToRgb(song.accent) || [255, 90, 60];
+
+    el.library.hidden = true;
+    el.stage.hidden = false;
+    el.frame.style.setProperty('--c1', song.accent || '#ff5a3c');
+    document.title = song.title + ' — Lyric Stage';
+    if (location.hash !== '#s=' + song.id) history.replaceState(null, '', '#s=' + song.id);
+    el.line.innerHTML = ''; el.nextline.textContent = '';
+    setStatus('');
+
+    resizeCanvas();
+    el.frame.style.setProperty('--c1', song.accent || '#ff5a3c');
+
+    setArt('https://i.ytimg.com/vi/' + encodeURIComponent(song.videoId) + '/hqdefault.jpg');
+
+    // scene module
+    state.scene = null;
+    try {
+      const mod = await import('./' + song.scene);
+      state.scene = mod.default;
+      if (state.scene && state.scene.init) state.scene.init(state.cw, state.ch);
+    } catch (err) {
+      console.warn('scene failed to load:', err);
+    }
+
+    // lyrics (async, non-blocking)
+    setStatus('Finding lyrics…');
+    searchLyrics(song.title, song.artist)
+      .then((list) => {
+        const rec = pickLyrics(list, song);
+        if (!rec) { setStatus('No lyrics found for this track — the scene still plays.'); return; }
+        state.lines = buildLines(rec.syncedLyrics || rec.plainLyrics || '', rec.duration || song.duration || 0);
+        state.cur = -2;
+        setStatus(rec.syncedLyrics ? '' : 'Plain lyrics — timing estimated');
+      })
+      .catch((e) => setStatus('Lyrics lookup failed: ' + (e.message || e)));
+
+    if (preview) {
+      state.mode = 'demo';
+      state.duration = song.duration || 240;
+      state.demoStart = performance.now();
+      state.started = true;
+      el.stage.classList.add('ui');
+      pokeHud();
+      return;
+    }
+
+    state.mode = 'yt';
+    setStatus('Loading player…');
+    try {
+      await createYTPlayer(song.videoId);
+      startPlayback();
+    } catch (e) {
+      setStatus(e.message || String(e));
+    }
+  }
+
+  /* ================================================================== *
+   *  Boot
+   * ================================================================== */
+  setStyle(LS.get('ls_style', 'flow'), false);
+  if (LS.get('ls_ratio') === '916') {
+    el.stage.classList.add('ratio-916');
+    el.stage.classList.remove('ratio-16');
+    $('#btnRatio').textContent = '9:16';
+  }
+
+  loadSongs().then(() => {
+    const m = /^#s=(.+)$/.exec(location.hash);
+    if (m) {
+      const song = state.songs.find((s) => s.id === decodeURIComponent(m[1]));
+      if (song) openSong(song, { preview: false });
+    }
+  });
+
+  window.__stage = state;   // debug hook
+</script>
+</body>
+</html>
