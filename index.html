@@ -173,7 +173,7 @@
     </div>
     <div id="grid"></div>
     <p id="libmsg">Loading songs…</p>
-    <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v3.1 · 2026-12-28</span></p>
+    <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v3.2 · 2026-12-28</span></p>
   </div>
 </main>
 
@@ -211,6 +211,7 @@
       <button id="btnNext" title="Next song">Next</button>
       <button id="btnBack" title="Left arrow">−0.25s</button>
       <button id="btnFwd" title="Right arrow">+0.25s</button>
+      <button id="btnSync" title="Z — press the moment a line starts">Sync</button>
       <button id="btnStyle" title="Y">Style: Flow</button>
       <button id="btnRatio" title="T">16:9</button>
       <button id="btnShuffle" title="S">Shuffle</button>
@@ -226,7 +227,8 @@
       <div class="box">
         <h2>Keys</h2>
         <div><kbd>Space</kbd> play / pause</div>
-        <div><kbd>←</kbd><kbd>→</kbd> lyric offset ±0.25 s</div>
+        <div><kbd>←</kbd><kbd>→</kbd> lyric offset ±0.25 s · hold <kbd>Shift</kbd> for ±0.05 s</div>
+        <div><kbd>Z</kbd> sync — press the moment a line starts</div>
         <div><kbd>N</kbd> / <kbd>P</kbd> next / previous song</div>
         <div><kbd>S</kbd> shuffle</div>
         <div><kbd>Y</kbd> lyric style — Flow / Lens / Pulse</div>
@@ -344,6 +346,72 @@
       lines.push({ time: t0, end: t1, text, words });
     }
     return lines;
+  }
+
+  /* --- LRCLIB lyricsfile (YAML) — has real word timings and line end times --- */
+  function unq(s) {
+    s = String(s).trim();
+    if (s.length > 1 && s[0] === "'" && s[s.length - 1] === "'") return s.slice(1, -1).replace(/''/g, "'");
+    if (s.length > 1 && s[0] === '"' && s[s.length - 1] === '"') return s.slice(1, -1).replace(/\\"/g, '"');
+    return s;
+  }
+
+  function parseLyricsfile(text) {
+    if (!text) return null;
+    const out = [];
+    let cur = null, inWords = false;
+    for (const raw of String(text).split('\n')) {
+      const line = raw.replace(/\r$/, '');
+      if (/^- text: /.test(line)) {
+        cur = { text: unq(line.slice(8)), start: 0, end: 0, words: [] };
+        out.push(cur); inWords = false; continue;
+      }
+      if (!cur) continue;
+      if (/^\s+words:\s*$/.test(line)) { inWords = true; continue; }
+      let m;
+      if (inWords) {
+        if ((m = /^\s+- text: (.*)$/.exec(line))) { cur.words.push({ text: unq(m[1]), t: 0 }); continue; }
+        if ((m = /^\s+start_ms: (\d+)\s*$/.exec(line)) && cur.words.length) {
+          cur.words[cur.words.length - 1].t = +m[1] / 1000; continue;
+        }
+      }
+      if ((m = /^  start_ms: (\d+)\s*$/.exec(line))) { cur.start = +m[1] / 1000; continue; }
+      if ((m = /^  end_ms: (\d+)\s*$/.exec(line))) { cur.end = +m[1] / 1000; continue; }
+    }
+    return out;
+  }
+
+  function linesFromLyricsfile(lf) {
+    const out = [];
+    for (let i = 0; i < lf.length; i++) {
+      const L = lf[i];
+      const text = String(L.text || '').trim();
+      if (!text) continue;
+      const t0 = L.start;
+      let t1 = L.end || (i + 1 < lf.length ? lf[i + 1].start : t0 + 4);
+      if (!(t1 > t0)) t1 = t0 + 0.8;
+      let words = (L.words || [])
+        .map((w) => ({ t: w.t || t0, text: String(w.text || '').trim() }))
+        .filter((w) => w.text);
+      if (!words.length) words = wordsFromPlain(text, t0, t1);
+      out.push({ time: t0, end: t1, text, words });
+    }
+    return out;
+  }
+
+  function linesFromRecord(rec, duration) {
+    if (!rec) return [];
+    if (rec.lyricsfile) {
+      try {
+        const lf = parseLyricsfile(rec.lyricsfile);
+        if (lf && lf.length) {
+          const lines = linesFromLyricsfile(lf);
+          if (lines.length) return lines;
+        }
+      } catch (e) { /* fall through to syncedLyrics */ }
+    }
+    if (rec.syncedLyrics) return buildLines(rec.syncedLyrics, duration || rec.duration || 0);
+    return [];
   }
 
   /* ================================================================== *
@@ -679,7 +747,7 @@
       const m = JSON.parse(localStorage.getItem(LSCACHE_KEY) || '{}');
       m[k] = v;
       const keys = Object.keys(m);
-      if (keys.length > 25) delete m[keys[0]];
+      if (keys.length > 12) delete m[keys[0]];
       localStorage.setItem(LSCACHE_KEY, JSON.stringify(m));
     } catch (e) {}
   }
@@ -709,18 +777,49 @@
       arr = r.ok ? await r.json() : [];
     }
     arr = arr || [];
-    if (arr.length) cacheSet(key, arr);
+    if (arr.length) {
+      // keep the cache small: 6 records, only the fields the app reads
+      cacheSet(key, arr.slice(0, 6).map((r) => ({
+        id: r.id, trackName: r.trackName, artistName: r.artistName, duration: r.duration,
+        hasWordSync: r.hasWordSync, syncedLyrics: r.syncedLyrics, lyricsfile: r.lyricsfile,
+      })));
+    }
     return arr;
   }
 
+  const hasWordSync = (x) => !!(x && (x.hasWordSync || (x.lyricsfile && /\n\s+words:\s*\n/.test(x.lyricsfile))));
+
   function pickLyrics(list, song) {
-    const synced = list.filter((x) => x.syncedLyrics);
-    const pool = synced.length ? synced : list.filter((x) => x.plainLyrics);
+    const pool = list.filter((x) => x.syncedLyrics || x.lyricsfile);
     if (!pool.length) return null;
-    if (song.duration) {
-      pool.sort((a, b) => Math.abs((a.duration || 0) - song.duration) - Math.abs((b.duration || 0) - song.duration));
+    const target = song.duration || 0;
+    const diff = (x) => (target ? Math.abs((x.duration || 0) - target) : 0);
+    const byDiff = (a, b) => diff(a) - diff(b);
+
+    // 1) a word-timed record that matches the video's length
+    const wsMatch = pool.filter((x) => hasWordSync(x) && diff(x) <= 2.5).sort(byDiff);
+    if (wsMatch.length) return wsMatch[0];
+    // 2) any record that matches the video's length
+    const match = pool.filter((x) => diff(x) <= 2.5).sort(byDiff);
+    if (match.length) return match[0];
+    // 3) a word-timed record at all
+    const ws = pool.filter(hasWordSync).sort(byDiff);
+    if (ws.length) return ws[0];
+    // 4) closest in length
+    return pool.slice().sort(byDiff)[0];
+  }
+
+  /* One call → the lyrics record we should use for this song.
+     songs.json can pin an exact LRCLIB record id (lrcId); otherwise we search. */
+  async function fetchLyricsRecord(song) {
+    if (song.lrcId) {
+      try {
+        const r = await lrcFetch('https://lrclib.net/api/get/' + song.lrcId);
+        if (r.ok) return await r.json();
+      } catch (e) { /* fall back to search */ }
     }
-    return pool[0];
+    const list = await searchLyrics(song.title, song.artist);
+    return pickLyrics(list, song);
   }
 
   /* ================================================================== *
@@ -912,11 +1011,21 @@
     toast((state.offset >= 0 ? '+' : '') + state.offset.toFixed(2) + ' s');
   }
 
+  /* Press the moment a new line starts → pull that line to now. */
+  function tapSync() {
+    const i = findLine(now() + state.offset);
+    if (i < 0 || !state.lines[i]) { toast('No line to sync to'); return; }
+    state.offset = state.lines[i].time - now();
+    if (state.song) LS.set('ls_off_' + state.song.id, state.offset);
+    toast('Synced · ' + (state.offset >= 0 ? '+' : '') + state.offset.toFixed(2) + ' s');
+  }
+
   $('#btnPlay').onclick = togglePlay;
   $('#btnPrev').onclick = () => stepSong(-1);
   $('#btnNext').onclick = () => stepSong(1);
   $('#btnBack').onclick = () => offsetBy(-0.25);
   $('#btnFwd').onclick = () => offsetBy(0.25);
+  $('#btnSync').onclick = tapSync;
   $('#btnStyle').onclick = cycleStyle;
   $('#btnRatio').onclick = toggleRatio;
   $('#btnShuffle').onclick = toggleShuffle;
@@ -959,8 +1068,9 @@
     if (e.key === 'Escape') { if (el.help.classList.contains('show')) toggleHelp(false); else backToLibrary(); return; }
     if (el.help.classList.contains('show')) { toggleHelp(false); return; }
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-    else if (e.code === 'ArrowLeft') offsetBy(-0.25);
-    else if (e.code === 'ArrowRight') offsetBy(0.25);
+    else if (e.code === 'ArrowLeft') offsetBy(e.shiftKey ? -0.05 : -0.25);
+    else if (e.code === 'ArrowRight') offsetBy(e.shiftKey ? 0.05 : 0.25);
+    else if (e.key === 'z' || e.key === 'Z') tapSync();
     else if (e.key === 'f' || e.key === 'F') toggleFull();
     else if (e.key === 't' || e.key === 'T') toggleRatio();
     else if (e.key === 'y' || e.key === 'Y') cycleStyle();
@@ -1049,14 +1159,15 @@
     // lyrics (async, non-blocking, retryable)
     const loadLyrics = () => {
       setStatus('Finding lyrics…');
-      searchLyrics(song.title, song.artist)
-        .then((list) => {
+      fetchLyricsRecord(song)
+        .then((rec) => {
           if (token !== loadToken) return;
-          const rec = pickLyrics(list, song);
           if (!rec) { setStatus('No lyrics found — the scene still plays. Tap to retry.', true); return; }
-          state.lines = buildLines(rec.syncedLyrics || rec.plainLyrics || '', rec.duration || song.duration || 0);
+          state.lines = linesFromRecord(rec, rec.duration || song.duration || 0);
           state.cur = -2;
-          setStatus(rec.syncedLyrics ? '' : 'Plain lyrics — timing estimated');
+          const wordSync = hasWordSync(rec);
+          setStatus(state.lines.length ? '' : 'No timed lyrics for this track — the scene still plays.');
+          if (state.lines.length) toast(wordSync ? 'Word timing ✓' : 'Line timing');
         })
         .catch((e) => { if (token === loadToken) setStatus('Lyrics lookup failed: ' + (e.message || e) + ' — tap to retry.', true); });
     };

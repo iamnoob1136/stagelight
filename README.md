@@ -20,6 +20,12 @@ module, embeds the YouTube player (blurred into the background), fetches synced 
 ## What you get on the stage
 
 - **Word-by-word lyrics** — the line is huge, each word lights and scales as it is sung.
+  Word timing is real: LRCLIB's `lyricsfile` carries a start time per word when the record
+  has word sync, and the line's `end_ms` bounds the estimate when it doesn't.
+- **Right record, right length** — a song's `lrcId` pins the exact LRCLIB record; the picker
+  prefers a word-timed record whose duration matches the video within 2.5 s.
+- **Sync tools** — `←`/`→` nudge ±0.25 s (hold Shift for ±0.05 s), `Z` re-aligns the current
+  line to now, and the offset is saved per song.
 - **Three lyric styles** — Flow, Lens (words focus in from blur), Pulse (one word at a time).
 - **A scene per song** — drawn on canvas behind the lyrics; it reacts to the beat and to
   each sung word (`wordIndex`, `wordProgress`).
@@ -44,8 +50,10 @@ the entry gets added to `data/songs.json`, and the site is updated.
 
 The pipeline for one song:
 
-1. **Find the YouTube video id** — the official video / audio upload (11-char id).
-2. **Check lyrics** — LRCLIB has a synced record for it (`/api/search?track_name=…&artist_name=…`).
+1. **Find the YouTube video id** — the official video / audio upload (11-char id), and note its length.
+2. **Pick the lyrics record** — `/api/v2/search?track_name=…&artist_name=…` lists `hasWordSync`
+   and `duration`. Take a `hasWordSync: true` record whose duration matches the video; if none
+   matches, take the record whose duration matches best. Put its `id` in `lrcId`.
 3. **Write the scene** — `scenes/<id>.js`, one file, one idea. See the API below.
 4. **Add the entry** to `data/songs.json`:
 
@@ -56,6 +64,7 @@ The pipeline for one song:
      "artist": "Charlie Puth",
      "videoId": "nfs8NYg7yQM",
      "duration": 232,
+     "lrcId": 8276851,
      "scene": "scenes/attention.js",
      "sceneName": "Crimson Haze",
      "accent": "#ff5a3c",
@@ -109,4 +118,4 @@ straight from disk blocks the `data/songs.json` fetch.
   still plays the scene.
 - Lyrics are fetched from LRCLIB at runtime; this repo never stores lyric text.
 
-v3.1 · 2026-12-28
+v3.2 · 2026-12-28
