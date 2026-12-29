@@ -60,7 +60,7 @@ const untimedLines = [
   'plain: |',
   '  This line has no timestamp',
   '  Neither does this one'
-].join("\\n");
+].join("\n");
 const untimedResult = parseLyricsfile(untimedLines);
 assert.equal(untimedResult.length, 2);
 assert.equal(untimedResult.every(line => line.hasStart === false), true);
