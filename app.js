@@ -7,7 +7,7 @@ import { parseLyricsfile } from './js/lyricsfile.js';
   const el = {
     library: $('#library'), stage: $('#stage'), frame: $('#frame'),
     grid: $('#grid'), search: $('#search'), libmsg: $('#libmsg'), count: $('#count'),
-    art: $('#art'), canvas: $('#scene'),
+    art: $('#art'), canvas: $('#scene'), syncQuality: $('#syncQuality'),
     clockDate: $('#clockDate'), clockTime: $('#clockTime'),
     line: $('#line'), nextline: $('#nextline'), status: $('#status'),
     hud: $('#hud'), hudTime: $('#hudTime'), nowplaying: $('#nowplaying'),
@@ -665,7 +665,11 @@ import { parseLyricsfile } from './js/lyricsfile.js';
     return arr;
   }
 
-  const hasWordSync = (x) => !!(x && (x.hasWordSync || (x.lyricsfile && /\n\s+words:\s*\n/.test(x.lyricsfile))));
+  const hasWordSync = (x) => !!(x && (
+    x.hasWordSync ||
+    (x.lyricsfile && parseLyricsfile(x.lyricsfile).some(line => line.words && line.words.length)) ||
+    (x.syncedLyrics && /<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/.test(x.syncedLyrics))
+  ));
 
   function pickLyrics(list, song) {
     const pool = list.filter((x) => x.syncedLyrics || x.lyricsfile || x.plainLyrics);
@@ -1279,6 +1283,8 @@ import { parseLyricsfile } from './js/lyricsfile.js';
     document.title = song.title + ' — Stagelight';
     if (location.hash !== '#s=' + song.id) history.replaceState(null, '', '#s=' + song.id);
     el.line.innerHTML = ''; el.nextline.textContent = '';
+    el.syncQuality.textContent = 'CHECKING SYNC…';
+    el.syncQuality.dataset.quality = 'pending';
     el.canvas.classList.remove('on');
     setStatus('');
 
@@ -1303,12 +1309,20 @@ import { parseLyricsfile } from './js/lyricsfile.js';
       fetchLyricsRecord(song)
         .then((rec) => {
           if (token !== loadToken) return;
-          if (!rec) { setStatus('No lyrics found — the scene still plays. Tap to retry.', true); return; }
+          if (!rec) {
+            el.syncQuality.textContent = 'NO LYRICS';
+            el.syncQuality.dataset.quality = 'none';
+            setStatus('No lyrics found — the scene still plays. Tap to retry.', true);
+            return;
+          }
           state.lines = linesFromRecord(rec, rec.duration || song.duration || 0);
           state.cur = -2;
           const wordSync = hasWordSync(rec);
-          const lineSync = !!(rec.syncedLyrics || rec.lyricsfile);
+          const parsedFileLines = rec.lyricsfile ? parseLyricsfile(rec.lyricsfile) : [];
+          const lineSync = !!(rec.syncedLyrics || parsedFileLines.some(line => line.end > line.start || (line.words && line.words.length)));
           state.song.wordSync = wordSync;
+          el.syncQuality.textContent = wordSync ? 'WORD SYNC' : lineSync ? 'LINE SYNC · WORDS ESTIMATED' : 'ESTIMATED';
+          el.syncQuality.dataset.quality = wordSync ? 'word' : lineSync ? 'line' : 'estimated';
           const currentId = trackIdentity(state.song);
           state.savedSongs = state.savedSongs.map(x => trackIdentity(x) === currentId ? { ...x, wordSync } : x);
           state.recentSongs = state.recentSongs.map(x => trackIdentity(x) === currentId ? { ...x, wordSync } : x);
@@ -1319,7 +1333,13 @@ import { parseLyricsfile } from './js/lyricsfile.js';
           setStatus(state.lines.length ? '' : 'No timed lyrics for this track — the scene still plays.');
           if (state.lines.length) toast(wordSync ? 'Word-level sync ✓' : lineSync ? 'Line sync · word timing estimated' : 'Approximate lyric timing');
         })
-        .catch((e) => { if (token === loadToken) setStatus('Lyrics lookup failed: ' + (e.message || e) + ' — tap to retry.', true); });
+        .catch((e) => {
+          if (token === loadToken) {
+            el.syncQuality.textContent = 'LOOKUP FAILED';
+            el.syncQuality.dataset.quality = 'none';
+            setStatus('Lyrics lookup failed: ' + (e.message || e) + ' — tap to retry.', true);
+          }
+        });
     };
     el.status.onclick = () => { if (el.status.classList.contains('retry')) loadLyrics(); };
     loadLyrics();

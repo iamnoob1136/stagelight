@@ -330,3 +330,10 @@
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
 }
+
+.sync-quality { display:inline-flex; margin-left:10px; padding:5px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:rgba(0,0,0,.42); color:rgba(255,255,255,.78); font-size:9px; letter-spacing:.10em; vertical-align:middle; }
+.sync-quality[data-quality="word"] { color:#a9ffd0; border-color:rgba(80,255,170,.34); background:rgba(30,100,70,.24); }
+.sync-quality[data-quality="line"] { color:#ffe0aa; border-color:rgba(255,180,80,.34); background:rgba(100,65,20,.24); }
+.sync-quality[data-quality="estimated"],.sync-quality[data-quality="none"] { color:#ffb4a6; border-color:rgba(255,110,85,.30); }
+.sync-quality[data-quality="pending"] { color:rgba(255,255,255,.55); }
+@media (max-width:720px) { .sync-quality { display:table; margin:8px 0 0; } }
