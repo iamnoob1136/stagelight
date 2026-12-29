@@ -31,7 +31,7 @@
     <div class="searchbox">
       <span class="mag"></span>
       <input id="search" type="search" placeholder="Search any song, artist or track…" autocomplete="off" aria-label="Search YouTube songs">
-      <span class="kbd">⌘K</span>
+      <button id="searchSubmit" class="search-submit" type="button">Search</button>
     </div>
     <div class="search-foot">
       <span>Searches YouTube · lyrics checked when you play</span>
@@ -133,7 +133,7 @@
     </div>
     <section class="settings-section">
       <h3>Search all of YouTube</h3>
-      <p>For in-app search, add a YouTube Data API v3 key. It stays in this browser and is never written to the repository.</p>
+      <p>For in-app search, add a YouTube Data API v3 key. It stays in this browser and is never written to the repository. Google's default quota is 100 search calls per day; Stagelight searches only when submitted and caches recent queries.</p>
       <input id="ytApiKey" class="settings-input" type="password" autocomplete="off" placeholder="Paste your YouTube API key">
       <div class="settings-actions"><button id="saveApiKey" class="primary-action">Save search key</button><button id="clearApiKey" class="secondary-action">Clear</button></div>
       <p class="settings-tip">In Google Cloud, enable <b>YouTube Data API v3</b>, then restrict the key to HTTP referrers: <code>https://iamnoob1136.github.io/*</code> and to that API only.</p>

@@ -1,4 +1,33 @@
 const API = 'https://www.googleapis.com/youtube/v3';
+
+const SEARCH_CACHE_KEY = 'stagelight.youtubeSearchCache.v1';
+const SEARCH_CACHE_TTL = 12 * 60 * 60 * 1000;
+const SEARCH_CACHE_LIMIT = 20;
+
+function normalizedQuery(value) {
+  return String(value || '').toLowerCase().replace(/\\s+/g, ' ').trim();
+}
+
+function readSearchCache(query) {
+  try {
+    const entries = JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY) || '[]');
+    const key = normalizedQuery(query);
+    const entry = Array.isArray(entries) ? entries.find(x => x.key === key && Date.now() - x.at < SEARCH_CACHE_TTL) : null;
+    return entry ? entry.items : null;
+  } catch { return null; }
+}
+
+function writeSearchCache(query, items) {
+  try {
+    const key = normalizedQuery(query);
+    const entries = JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY) || '[]');
+    const next = [{ key, at: Date.now(), items }, ...(Array.isArray(entries) ? entries.filter(x => x.key !== key) : [])]
+      .slice(0, SEARCH_CACHE_LIMIT);
+    localStorage.setItem(SEARCH_CACHE_KEY, JSON.stringify(next));
+  } catch {}
+}
+
+
 const STORAGE_KEY = 'stagelight.youtubeApiKey.v1';
 
 export function getYouTubeApiKey() {
@@ -52,6 +81,8 @@ async function request(endpoint, params) {
 export async function searchYouTube(query) {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
+  const cached = readSearchCache(q);
+  if (cached) return cached;
   const search = await request('/search', {
     part: 'snippet',
     type: 'video',
@@ -63,11 +94,11 @@ export async function searchYouTube(query) {
     q
   });
   const items = (search.items || []).filter(x => x?.id?.videoId);
-  if (!items.length) return [];
+  if (!items.length) { writeSearchCache(q, []); return []; }
   const ids = items.map(x => x.id.videoId).join(',');
   const details = await request('/videos', { part: 'contentDetails,status', id: ids });
   const byId = new Map((details.items || []).map(x => [x.id, x]));
-  return items.map(item => {
+  const results = items.map(item => {
     const id = item.id.videoId;
     const detail = byId.get(id);
     if (detail?.status?.embeddable === false) return null;
@@ -87,6 +118,8 @@ export async function searchYouTube(query) {
       source: 'youtube'
     };
   }).filter(x => x && x.duration > 0);
+  writeSearchCache(q, results);
+  return results;
 }
 
 export function parseYouTubeId(input) {

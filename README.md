@@ -27,6 +27,8 @@ GitHub Pages is static hosting, so it cannot safely keep a private API secret on
 5. Under API restrictions, allow **YouTube Data API v3** only.
 6. In Stagelight, open **Search setup**, paste the key, and save.
 
+Google's current default quota is 100 `search.list` calls per day per Cloud project. Search is submitted only on Enter or the Search button, and recent exact queries are cached for 12 hours in this browser. See Google's [quota calculator](https://developers.google.com/youtube/data/determine_quota_cost).
+
 The key is stored only in this browser's local storage; it is not committed to this repository. A browser key is visible to the browser, so referrer and API restrictions are important. Daily YouTube API quota limits still apply.
 
 Without a key, the three starter songs still work and you can paste a YouTube link. Enter its song title and artist so LRCLIB can find the correct lyrics.

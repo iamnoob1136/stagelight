@@ -337,3 +337,7 @@
 .sync-quality[data-quality="estimated"],.sync-quality[data-quality="none"] { color:#ffb4a6; border-color:rgba(255,110,85,.30); }
 .sync-quality[data-quality="pending"] { color:rgba(255,255,255,.55); }
 @media (max-width:720px) { .sync-quality { display:table; margin:8px 0 0; } }
+
+.search-submit { flex:0 0 auto; min-width:84px; height:40px; border:0; border-radius:12px; padding:0 15px; cursor:pointer; background:#fff; color:#08080a; font-size:12px; font-weight:800; }
+.search-submit:hover { transform:translateY(-1px); }
+@media (max-width:720px) { .search-submit { min-width:70px; height:36px; padding:0 11px; } .searchbox { gap:9px; } }

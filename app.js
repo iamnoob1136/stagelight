@@ -727,7 +727,6 @@ import { parseLyricsfile } from './js/lyricsfile.js';
 
   const SAVED_KEY = 'stagelight.saved.v1';
   const RECENT_KEY = 'stagelight.recent.v1';
-  let searchTimer = 0;
   let searchToken = 0;
 
   function readTrackStore(key) {
@@ -834,7 +833,8 @@ import { parseLyricsfile } from './js/lyricsfile.js';
     if (!getYouTubeApiKey()) {
       state.searchResults = [];
       renderGrid();
-      el.libmsg.textContent = 'In-app YouTube search needs a browser-restricted API key. Open Search setup, or paste a YouTube link.';
+      el.libmsg.textContent = 'Add a browser-restricted YouTube API key to search. The setup panel is open.';
+      setSettingsPanel(true);
       return;
     }
     el.libmsg.textContent = 'Searching YouTube…';
@@ -875,15 +875,16 @@ import { parseLyricsfile } from './js/lyricsfile.js';
   el.search.addEventListener('input', () => {
     const q = el.search.value.trim();
     state.view = 'discover';
+    state.searchResults = [];
+    searchToken++; // Ignore a previous response if the query has changed.
     updateNavigation();
-    clearTimeout(searchTimer);
-    if (!q || q.length < 2) { state.searchResults = []; renderGrid(); return; }
-    el.libmsg.textContent = 'Searching…';
-    searchTimer = setTimeout(() => runSearch(q), 360);
+    renderGrid();
+    if (q.length >= 2) el.libmsg.textContent = 'Press Enter or tap Search to look up this track.';
   });
   el.search.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { clearTimeout(searchTimer); runSearch(el.search.value); }
+    if (e.key === 'Enter') runSearch(el.search.value);
   });
+  document.getElementById('searchSubmit').onclick = () => runSearch(el.search.value);
 
   document.getElementById('navSettings').onclick = () => setSettingsPanel(true);
   document.getElementById('openSettingsInline').onclick = () => setSettingsPanel(true);
