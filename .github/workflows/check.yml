@@ -18,10 +18,14 @@ jobs:
           node --input-type=module --check < app.js
           node --input-type=module --check < js/youtube.js
           node --input-type=module --check < js/lyricsfile.js
+          node --input-type=module --check < js/lyricsmatch.js
           for file in scenes/*.js; do node --input-type=module --check < "$file"; done
           node --check tests/lyricsfile.test.mjs
+          node --check tests/lyricsmatch.test.mjs
       - name: Test LRCLIB word-timing parser
         run: node tests/lyricsfile.test.mjs
+      - name: Test YouTube metadata and lyric matching
+        run: node tests/lyricsmatch.test.mjs
       - name: Check HTML IDs, local assets, and song data
         run: |
           python - <<'PY'
