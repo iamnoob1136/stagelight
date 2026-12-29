@@ -19,40 +19,9 @@ jobs:
           node --input-type=module --check < js/youtube.js
           node --input-type=module --check < js/lyricsfile.js
           for file in scenes/*.js; do node --input-type=module --check < "$file"; done
+          node --check tests/lyricsfile.test.mjs
       - name: Test LRCLIB word-timing parser
-        run: |
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import { parseLyricsfile } from './js/lyricsfile.js';
-          const sample = `version: '1.0'
-          metadata:
-            title: 'Example'
-            artist: 'Singer'
-          lines:
-            - text: 'This is synced'
-              start_ms: 0
-              end_ms: 2400
-              words:
-                - text: 'This '
-                  start_ms: 0
-                  end_ms: 400
-                - text: 'is '
-                  start_ms: 400
-                  end_ms: 700
-                - text: 'synced'
-                  start_ms: 700
-                  end_ms: 2400
-          plain: |
-            This is synced`;
-          const parsed = parseLyricsfile(sample);
-          assert.equal(parsed.length, 1);
-          assert.equal(parsed[0].start, 0);
-          assert.equal(parsed[0].end, 2.4);
-          assert.equal(parsed[0].words.length, 3);
-          assert.equal(parsed[0].words[0].t, 0);
-          assert.equal(parsed[0].words[1].t, 0.4);
-          console.log('LRCLIB Lyricsfile line/word timestamps OK');
-          NODE
+        run: node tests/lyricsfile.test.mjs
       - name: Check HTML IDs, local assets, and song data
         run: |
           python - <<'PY'
@@ -82,5 +51,5 @@ jobs:
           assert not missing, f"Missing local assets: {missing}"
           data = json.loads(Path("data/songs.json").read_text(encoding="utf-8"))
           assert data.get("songs"), "Starter song catalogue is empty"
-          print(f"HTML checked: {len(p.ids)} unique IDs, {len(p.assets)} local assets, {len(data['songs'])} starter songs")
+          print(f"HTML checked: {len(p.ids)} IDs, {len(p.assets)} local assets, {len(data['songs'])} starter songs")
           PY
