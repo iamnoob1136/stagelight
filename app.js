@@ -695,11 +695,12 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
 
     // Prefer the parsed "Artist - Track" title pair over YouTube's channel
     // name. Some uploads are posted by labels, distributors, or lyric pages.
-    for (const candidate of candidates.slice(0, 2)) {
+    for (const candidate of candidates.slice(0, 3)) {
+      if (!candidate.artist) continue; // The signature endpoint requires an artist.
       try {
         const p = new URLSearchParams({
           track_name: candidate.title,
-          artist_name: candidate.artist || song.artist || ''
+          artist_name: candidate.artist
         });
         if (song.duration > 0) p.set('duration', String(Math.round(song.duration)));
         const r = await lrcFetch('https://lrclib.net/api/get?' + p.toString());
@@ -715,8 +716,8 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
     // Search once per distinct metadata candidate. Candidate ranking rejects
     // wrong covers, alternate edits, and recordings with a different duration.
     const collected = [];
-    for (const candidate of candidates.slice(0, 2)) {
-      const list = await searchLyrics(candidate.title, candidate.artist || song.artist || '');
+    for (const candidate of candidates.slice(0, 3)) {
+      const list = await searchLyrics(candidate.title, candidate.artist);
       collected.push(...list);
       const match = pickLyricsCandidate(collected, song);
       if (match && hasTimedLyrics(match)) return match;
