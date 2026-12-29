@@ -2,6 +2,7 @@
   'use strict';
 import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, parseYouTubeId } from './js/youtube.js';
 import { parseLyricsfile } from './js/lyricsfile.js';
+import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js/lyricsmatch.js';
 
   const $ = (s) => document.querySelector(s);
   const el = {
@@ -617,7 +618,7 @@ import { parseLyricsfile } from './js/lyricsfile.js';
   /* ================================================================== *
    *  LRCLIB lookup (cached)
    * ================================================================== */
-  const LSCACHE_KEY = 'ls_lrc_cache_v2';
+  const LSCACHE_KEY = 'ls_lrc_cache_v3';
   function cacheGet(k) { try { const m = JSON.parse(localStorage.getItem(LSCACHE_KEY) || '{}'); return m[k] || null; } catch (e) { return null; } }
   function cacheSet(k, v) {
     try {
@@ -671,54 +672,58 @@ import { parseLyricsfile } from './js/lyricsfile.js';
     (x.syncedLyrics && /<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/.test(x.syncedLyrics))
   ));
 
-  function pickLyrics(list, song) {
-    const pool = list.filter((x) => x.syncedLyrics || x.lyricsfile || x.plainLyrics);
-    if (!pool.length) return null;
-    const target = song.duration || 0;
-    const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const wantedTitle = norm(song.title), wantedArtist = norm(song.artist);
-    const score = (x) => {
-      const title = norm(x.trackName || x.name), artist = norm(x.artistName);
-      const durationPenalty = target ? Math.min(30, Math.abs((x.duration || 0) - target)) : 0;
-      const titlePenalty = title === wantedTitle ? 0 : (title.includes(wantedTitle) || wantedTitle.includes(title) ? 3 : 12);
-      const artistPenalty = !wantedArtist || artist === wantedArtist || artist.includes(wantedArtist) || wantedArtist.includes(artist) ? 0 : 8;
-      return durationPenalty + titlePenalty + artistPenalty - (hasWordSync(x) ? 2 : 0);
-    };
-    const byDiff = (a, b) => score(a) - score(b);
-
-    // 1) a word-timed record that matches the video's length
-    const wsMatch = pool.filter((x) => hasWordSync(x) && diff(x) <= 2.5).sort(byDiff);
-    if (wsMatch.length) return wsMatch[0];
-    // 2) any record that matches the video's length
-    const match = pool.filter((x) => diff(x) <= 2.5).sort(byDiff);
-    if (match.length) return match[0];
-    // 3) a word-timed record at all
-    const ws = pool.filter(hasWordSync).sort(byDiff);
-    if (ws.length) return ws[0];
-    // 4) closest in length
-    return pool.slice().sort(byDiff)[0];
-  }
 
   /* One call → the lyrics record we should use for this song.
      songs.json can pin an exact LRCLIB record id (lrcId); otherwise we search. */
   async function fetchLyricsRecord(song) {
+    const candidates = lyricSearchCandidates(song);
+    let plainFallback = null;
+
+    // A curated ID is the strongest hint, but still verify that it belongs to
+    // this song before trusting its timing.
     if (song.lrcId) {
       try {
         const r = await lrcFetch('https://lrclib.net/api/get/' + song.lrcId);
-        if (r.ok) return await r.json();
-      } catch (e) { /* fall back to signature lookup */ }
+        if (r.ok) {
+          const rec = await r.json();
+          const match = pickLyricsCandidate([rec], song);
+          if (match && hasTimedLyrics(match)) return match;
+          if (match) plainFallback = match;
+        }
+      } catch (e) { /* continue with the track's actual metadata */ }
     }
-    try {
-      const p = new URLSearchParams({ track_name: song.title || '', artist_name: song.artist || '' });
-      if (song.duration > 0) p.set('duration', String(Math.round(song.duration)));
-      const r = await lrcFetch('https://lrclib.net/api/get?' + p.toString());
-      if (r.ok) {
-        const rec = await r.json();
-        if (rec && (rec.lyricsfile || rec.syncedLyrics || rec.plainLyrics)) return rec;
-      }
-    } catch (e) { /* fall back to ranked search */ }
-    const list = await searchLyrics(song.title, song.artist);
-    return pickLyrics(list, song);
+
+    // Prefer the parsed "Artist - Track" title pair over YouTube's channel
+    // name. Some uploads are posted by labels, distributors, or lyric pages.
+    for (const candidate of candidates.slice(0, 2)) {
+      try {
+        const p = new URLSearchParams({
+          track_name: candidate.title,
+          artist_name: candidate.artist || song.artist || ''
+        });
+        if (song.duration > 0) p.set('duration', String(Math.round(song.duration)));
+        const r = await lrcFetch('https://lrclib.net/api/get?' + p.toString());
+        if (r.ok) {
+          const rec = await r.json();
+          const match = pickLyricsCandidate([rec], song);
+          if (match && hasTimedLyrics(match)) return match;
+          if (match && !plainFallback) plainFallback = match;
+        }
+      } catch (e) { /* continue to search */ }
+    }
+
+    // Search once per distinct metadata candidate. Candidate ranking rejects
+    // wrong covers, alternate edits, and recordings with a different duration.
+    const collected = [];
+    for (const candidate of candidates.slice(0, 2)) {
+      const list = await searchLyrics(candidate.title, candidate.artist || song.artist || '');
+      collected.push(...list);
+      const match = pickLyricsCandidate(collected, song);
+      if (match && hasTimedLyrics(match)) return match;
+      if (match && !plainFallback) plainFallback = match;
+    }
+
+    return plainFallback || pickLyricsCandidate(collected, song);
   }
 
   /* ================================================================== *
