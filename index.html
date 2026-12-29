@@ -178,6 +178,27 @@
   #frame[data-style="word"] .w.gone{display:none}
   #frame[data-style="word"] .w.now{text-shadow:0 0 .16em rgba(255,255,255,.55),0 0 .8em rgba(255,255,255,.2),0 14px 46px rgba(0,0,0,.6)}
   #frame[data-style="word"] #nextline{display:none}
+  #starweb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:0}
+  #starweb line{stroke:rgba(255,255,255,.5);stroke-width:1;vector-effect:non-scaling-stroke;opacity:0;
+    transition:opacity .4s ease}
+  #starweb line.on{opacity:1}
+  #frame[data-style="stars"] #starweb{display:block}
+  #frame[data-style="stars"] #lyricwrap{padding:0}
+  #frame[data-style="stars"] #nextline{display:none}
+  #frame[data-style="stars"] #line{position:absolute;inset:0;display:block;font-size:clamp(13px,2.4cqw,30px);
+    font-weight:700;letter-spacing:-.01em;line-height:1}
+  #frame[data-style="stars"] #line.in .w{animation:none}
+  #frame[data-style="stars"] .w{position:absolute;transform:translate(-50%,-50%);font-size:1em;opacity:0;white-space:nowrap;
+    transition:opacity .25s ease, font-size .34s cubic-bezier(.2,1.4,.3,1);text-shadow:0 2px 16px rgba(0,0,0,.75)}
+  #frame[data-style="stars"] .w.up{opacity:0}
+  #frame[data-style="stars"] .w.past{opacity:.8}
+  #frame[data-style="stars"] .w.now{opacity:1;font-size:1.9em;font-weight:800;transform:translate(-50%,-50%);
+    text-shadow:0 0 .5em rgba(255,255,255,.35),0 3px 18px rgba(0,0,0,.8)}
+  #frame[data-style="stars"] .w::before{content:'✦';position:absolute;left:-.75em;top:50%;transform:translateY(-50%);
+    font-size:.5em;opacity:.6;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.6)}
+  #frame[data-style="stars"] .w.now::after{content:'';position:absolute;left:50%;top:50%;width:1.5em;height:1.5em;
+    transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 0 26px rgba(255,255,255,.35)}
 
   #status{position:absolute;z-index:4;left:50%;bottom:11cqh;transform:translateX(-50%);
     font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.55;pointer-events:none;
@@ -266,7 +287,7 @@
   <div id="grid"></div>
   <p id="libmsg">Loading songs…</p>
 
-  <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v4.3 · 2026-12-29</span></p>
+  <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v4.4 · 2026-12-29</span></p>
 
   <div id="dock" hidden>
     <div class="dthumb" id="dockThumb"></div>
@@ -298,6 +319,7 @@
     </div>
 
     <div id="lyricwrap">
+      <svg id="starweb" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
       <div id="line"></div>
       <div id="nextline"></div>
     </div>
@@ -359,7 +381,7 @@
     line: $('#line'), nextline: $('#nextline'), status: $('#status'),
     hud: $('#hud'), hudTime: $('#hudTime'), nowplaying: $('#nowplaying'),
     progress: $('#progress'), progressFill: $('#progressFill'),
-    toast: $('#toast'), help: $('#help'),
+    starweb: $('#starweb'), toast: $('#toast'), help: $('#help'),
     file: $('#file'),
     dock: $('#dock'), dockThumb: $('#dockThumb'), dockTitle: $('#dockTitle'), dockSub: $('#dockSub'),
     dockInfo: $('#dockInfo'), dockBar: $('#dockBar'), dockFill: $('#dockFill'), dockTime: $('#dockTime'),
@@ -611,6 +633,64 @@
     void el.line.offsetWidth;
     el.line.classList.add('in');
     el.nextline.textContent = state.lines[i + 1] ? state.lines[i + 1].text : '';
+
+    // stars: scatter the words once, deterministically, and clear the web
+    starDrawn = [];
+    el.starweb.innerHTML = '';
+    if (state.style === 'stars') {
+      starPos = starLayout(L.words.length, i);
+      for (let k = 0; k < spans.length; k++) {
+        spans[k].style.left = starPos[k].x + '%';
+        spans[k].style.top = starPos[k].y + '%';
+      }
+    }
+  }
+
+  /* ---- stars: deterministic scatter + constellation edges ---- */
+  let starPos = [];
+  let starDrawn = [];
+
+  function starLayout(n, lineIndex) {
+    const cols = Math.max(2, Math.round(Math.sqrt(n * 1.6)));
+    const rows = Math.ceil(n / cols);
+    const pos = [];
+    const rnd = (k, salt) => {
+      const v = Math.sin((lineIndex + 1) * 31.7 + k * 12.9898 + salt * 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    for (let k = 0; k < n; k++) {
+      const c = k % cols, r = Math.floor(k / cols);
+      const x = 12 + ((c + 0.5 + (rnd(k, 1) - 0.5) * 0.75) / cols) * 76;
+      const y = 27 + ((r + 0.5 + (rnd(k, 2) - 0.5) * 0.75) / rows) * 52;
+      pos.push({ x: Math.max(8, Math.min(92, x)), y: Math.max(22, Math.min(82, y)) });
+    }
+    return pos;
+  }
+
+  function addStarEdge(a, b) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const ln = document.createElementNS(ns, 'line');
+    ln.setAttribute('x1', starPos[a].x); ln.setAttribute('y1', starPos[a].y);
+    ln.setAttribute('x2', starPos[b].x); ln.setAttribute('y2', starPos[b].y);
+    el.starweb.appendChild(ln);
+    requestAnimationFrame(() => ln.classList.add('on'));
+  }
+
+  function ensureStarEdges(active) {
+    if (!starPos.length) return;
+    const W = state.cw || 1, H = state.ch || 1;
+    for (let k = 0; k <= active && k < starPos.length; k++) {
+      if (starDrawn[k]) continue;
+      starDrawn[k] = true;
+      const cands = [];
+      for (let j = 0; j < k; j++) {
+        const dx = (starPos[k].x - starPos[j].x) / 100 * W;
+        const dy = (starPos[k].y - starPos[j].y) / 100 * H;
+        cands.push({ j, d: Math.hypot(dx, dy) });
+      }
+      cands.sort((p, q) => p.d - q.d);
+      for (const c of cands.slice(0, 2)) addStarEdge(c.j, k);
+    }
   }
 
   let lastActive = -99;
@@ -634,6 +714,7 @@
       }
       s.style.setProperty('--o', (dist === 0 ? 1 : dist === 1 ? 0.62 : dist === 2 ? 0.42 : dist === 3 ? 0.28 : 0.12).toFixed(2));
     }
+    if (state.style === 'stars' && active >= 0) ensureStarEdges(active);
     if (active !== lastActive) {
       lastActive = active;
       if (active >= 0 && spans[active]) { spans[active]._kick = true; }
@@ -1181,7 +1262,7 @@
     setTimeout(resizeCanvas, 60);
   }
 
-  const STYLES = ['word', 'flow', 'lens', 'pulse'];
+  const STYLES = ['word', 'stars', 'flow', 'lens', 'pulse'];
   function setStyle(s, save) {
     if (STYLES.indexOf(s) < 0) s = 'word';
     state.style = s;

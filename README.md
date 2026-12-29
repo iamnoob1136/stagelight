@@ -26,9 +26,11 @@ module, embeds the YouTube player (blurred into the background), fetches synced 
   prefers a word-timed record whose duration matches the video within 2.5 s.
 - **Sync tools** — `←`/`→` nudge ±0.25 s (hold Shift for ±0.05 s), `Z` re-aligns the current
   line to now, and the offset is saved per song.
-- **Four lyric styles** — **Word** (default: the sung word is huge at the bottom of a stack, the last two
+- **Five lyric styles** — **Word** (default: the sung word is huge at the bottom of a stack, the last two
   words shrink above it, unsung words stay hidden; sizes run on a real spring, not a CSS tween,
-  in the rounded Nunito face), Flow, Lens (words focus in from blur), Pulse.
+  in the rounded Nunito face), **Stars** (words scattered as a constellation: each word appears on its
+  beat, thin lines link it to its nearest sung neighbours, the active word grows a ring and sparkle),
+  Flow, Lens (words focus in from blur), Pulse.
 - **A scene per song** — drawn on canvas behind the lyrics; it reacts to the beat and to
   each sung word (`wordIndex`, `wordProgress`).
 - **Lock-screen clock** — date + 24 h time, top centre.
@@ -129,4 +131,4 @@ straight from disk blocks the `data/songs.json` fetch.
   still plays the scene.
 - Lyrics are fetched from LRCLIB at runtime; this repo never stores lyric text.
 
-v4.3 · 2026-12-29
+v4.4 · 2026-12-29
