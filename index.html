@@ -1379,6 +1379,8 @@
   /* ================================================================== *
    *  Boot
    * ================================================================== */
+  // one-time: everyone gets the new "word" style once, then their own choice sticks
+  if (!LS.get('ls_style_v2', false)) { LS.set('ls_style', 'word'); LS.set('ls_style_v2', true); }
   setStyle(LS.get('ls_style', 'word'), false);
   state.shuffle = !!LS.get('ls_shuffle', false);
   $('#btnShuffle').classList.toggle('on', state.shuffle);
