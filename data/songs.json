@@ -9,10 +9,10 @@
       "videoId": "nfs8NYg7yQM",
       "duration": 232,
       "lrcId": 8276851,
-      "scene": "scenes/attention.js",
-      "sceneName": "Crimson Haze",
+      "scene": "scenes/cinematic.js",
+      "sceneName": "Kinetic Cinema",
       "accent": "#ff5a3c",
-      "note": "slow red haze, vinyl rings, drifting embers",
+      "note": "editorial red-on-white kinetic typography and cinematic transitions",
       "wordSync": false
     },
     {
@@ -22,10 +22,10 @@
       "videoId": "ekr2nIex040",
       "duration": 174,
       "lrcId": 37970200,
-      "scene": "scenes/apt.js",
-      "sceneName": "Marquee Grid",
+      "scene": "scenes/cinematic.js",
+      "sceneName": "Kinetic Cinema",
       "accent": "#ff3b6b",
-      "note": "game-show tile grid flashing on the beat",
+      "note": "editorial red-on-white kinetic typography and cinematic transitions",
       "wordSync": true
     },
     {
@@ -35,10 +35,10 @@
       "videoId": "XwxLwG2_Sxk",
       "duration": 200,
       "lrcId": 8277104,
-      "scene": "scenes/blinding-lights.js",
-      "sceneName": "Neon Horizon",
+      "scene": "scenes/cinematic.js",
+      "sceneName": "Kinetic Cinema",
       "accent": "#ff3c8c",
-      "note": "synthwave sun, perspective grid, light streaks",
+      "note": "editorial red-on-white kinetic typography and cinematic transitions",
       "wordSync": true
     }
   ]
