@@ -111,8 +111,8 @@ export async function searchYouTube(query) {
       duration: secondsFromISO(detail?.contentDetails?.duration),
       thumbnail: snippet.thumbnails?.high?.url || snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url || '',
       publishedAt: snippet.publishedAt || '',
-      scene: 'scenes/live.js',
-      sceneName: 'Live Visual',
+      scene: 'scenes/cinematic.js',
+      sceneName: 'Kinetic Cinema',
       accent: null,
       wordSync: null,
       source: 'youtube'
@@ -152,8 +152,8 @@ export async function getYouTubeVideo(videoId) {
     artist: item.snippet?.channelTitle || 'YouTube',
     duration: secondsFromISO(item.contentDetails?.duration),
     thumbnail: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || '',
-    scene: 'scenes/live.js',
-    sceneName: 'Live Visual',
+    scene: 'scenes/cinematic.js',
+    sceneName: 'Kinetic Cinema',
     accent: null,
     wordSync: null,
     source: 'youtube'
