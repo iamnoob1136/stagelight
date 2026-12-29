@@ -1,6 +1,7 @@
 
   'use strict';
 import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, parseYouTubeId } from './js/youtube.js';
+import { parseLyricsfile } from './js/lyricsfile.js';
 
   const $ = (s) => document.querySelector(s);
   const el = {
@@ -114,38 +115,6 @@ import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, pa
   }
 
   /* --- LRCLIB lyricsfile (YAML) — has real word timings and line end times --- */
-  function unq(s) {
-    s = String(s).trim();
-    if (s.length > 1 && s[0] === "'" && s[s.length - 1] === "'") return s.slice(1, -1).replace(/''/g, "'");
-    if (s.length > 1 && s[0] === '"' && s[s.length - 1] === '"') return s.slice(1, -1).replace(/\\"/g, '"');
-    return s;
-  }
-
-  function parseLyricsfile(text) {
-    if (!text) return null;
-    const out = [];
-    let cur = null, inWords = false;
-    for (const raw of String(text).split('\n')) {
-      const line = raw.replace(/\r$/, '');
-      if (/^- text: /.test(line)) {
-        cur = { text: unq(line.slice(8)), start: 0, end: 0, words: [] };
-        out.push(cur); inWords = false; continue;
-      }
-      if (!cur) continue;
-      if (/^\s+words:\s*$/.test(line)) { inWords = true; continue; }
-      let m;
-      if (inWords) {
-        if ((m = /^\s+- text: (.*)$/.exec(line))) { cur.words.push({ text: unq(m[1]), t: 0 }); continue; }
-        if ((m = /^\s+start_ms: (\d+)\s*$/.exec(line)) && cur.words.length) {
-          cur.words[cur.words.length - 1].t = +m[1] / 1000; continue;
-        }
-      }
-      if ((m = /^  start_ms: (\d+)\s*$/.exec(line))) { cur.start = +m[1] / 1000; continue; }
-      if ((m = /^  end_ms: (\d+)\s*$/.exec(line))) { cur.end = +m[1] / 1000; continue; }
-    }
-    return out;
-  }
-
   function linesFromLyricsfile(lf) {
     const out = [];
     for (let i = 0; i < lf.length; i++) {

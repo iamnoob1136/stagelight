@@ -17,7 +17,42 @@ jobs:
         run: |
           node --input-type=module --check < app.js
           node --input-type=module --check < js/youtube.js
+          node --input-type=module --check < js/lyricsfile.js
           for file in scenes/*.js; do node --input-type=module --check < "$file"; done
+      - name: Test LRCLIB word-timing parser
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { parseLyricsfile } from './js/lyricsfile.js';
+          const sample = `version: '1.0'
+          metadata:
+            title: 'Example'
+            artist: 'Singer'
+          lines:
+            - text: 'This is synced'
+              start_ms: 0
+              end_ms: 2400
+              words:
+                - text: 'This '
+                  start_ms: 0
+                  end_ms: 400
+                - text: 'is '
+                  start_ms: 400
+                  end_ms: 700
+                - text: 'synced'
+                  start_ms: 700
+                  end_ms: 2400
+          plain: |
+            This is synced`;
+          const parsed = parseLyricsfile(sample);
+          assert.equal(parsed.length, 1);
+          assert.equal(parsed[0].start, 0);
+          assert.equal(parsed[0].end, 2.4);
+          assert.equal(parsed[0].words.length, 3);
+          assert.equal(parsed[0].words[0].t, 0);
+          assert.equal(parsed[0].words[1].t, 0.4);
+          console.log('LRCLIB Lyricsfile line/word timestamps OK');
+          NODE
       - name: Check HTML IDs, local assets, and song data
         run: |
           python - <<'PY'

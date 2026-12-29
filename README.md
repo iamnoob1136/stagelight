@@ -49,6 +49,7 @@ Some YouTube uploads disable embedding, disappear, or have age/region restrictio
 - `styles.css` — library, stage, responsive layout, and controls.
 - `app.js` — player lifecycle, lyric parser, animation loop, library state.
 - `js/youtube.js` — YouTube Data API search, link parsing, video metadata.
+- `js/lyricsfile.js` — tested parser for LRCLIB line/word timestamps.
 - `data/songs.json` — three curated starter tracks.
 - `scenes/*.js` — hand-made song scenes and the shared live scene.
 
