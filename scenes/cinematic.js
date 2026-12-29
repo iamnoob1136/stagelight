@@ -15,6 +15,8 @@ let lastWordAt = -99;
 let motes = [];
 let slashes = [];
 let petals = [];
+let transitionCanvas = null;
+let transitionAt = -99;
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
@@ -423,11 +425,17 @@ const PRESET_SETS = {
 };
 
 function choosePreset(s) {
+  const mode = s.cinemaMode || 'auto';
+  if (mode === 'minimal') return 'minimal';
   if (s.t < Math.min(5, s.duration * 0.045)) return 'ink';
   let section = s.section || 'verse';
   if (s.refrain && section === 'verse') section = 'chorus';
+  const phrase = Math.max(0, Math.floor((s.lineIndex || 0) / (mode === 'kinetic' ? 1 : 2)));
+  if (mode === 'kinetic') {
+    const choices = ['tracking','letterbox','depth','tilt','diagonal','curtains','pivot','door','invert','nested','collage','slashes'];
+    return choices[phrase % choices.length];
+  }
   const choices = PRESET_SETS[section] || PRESET_SETS.verse;
-  const phrase = Math.max(0, Math.floor((s.lineIndex || 0) / 2));
   return choices[phrase % choices.length];
 }
 
@@ -436,6 +444,7 @@ export default {
   init(w, h) {
     lastLine = -99; lastWord = -99; lastPreset = ''; presetChangedAt = 0; lastWordAt = -99;
     motes = []; slashes = []; petals = [];
+    transitionCanvas = null; transitionAt = -99;
   },
   draw(ctx, w, h, s) {
     const t = Number(s.t) || 0;
@@ -443,7 +452,17 @@ export default {
     const progress = clamp(t / dur);
     const frame = { ...s, t, duration: dur, progress };
     const preset = choosePreset(frame);
-    if (preset !== lastPreset) { lastPreset = preset; presetChangedAt = t; }
+    if (preset !== lastPreset) {
+      if (ctx.canvas) {
+        if (!transitionCanvas) transitionCanvas = document.createElement('canvas');
+        transitionCanvas.width = ctx.canvas.width;
+        transitionCanvas.height = ctx.canvas.height;
+        const previous = transitionCanvas.getContext('2d');
+        try { previous.drawImage(ctx.canvas, 0, 0); transitionAt = t; } catch { transitionAt = -99; }
+      }
+      lastPreset = preset;
+      presetChangedAt = t;
+    }
     const phase = clamp((t - presetChangedAt) / (preset === 'ink' ? 1.5 : 2.0));
     const lineChanged = frame.lineIndex !== lastLine;
     const wordChanged = frame.wordIndex !== lastWord;
@@ -460,6 +479,12 @@ export default {
     const bass = clamp(Number(frame.bass) || 0);
     const pulse = clamp(Math.max(vocalPulse, bass * 1.2));
 
+    const kineticScale = frame.cinemaMode === 'kinetic' ? 1.018 : 1.008;
+    const cameraScale = kineticScale + Math.sin(t * 0.23) * 0.004 + pulse * 0.006;
+    ctx.save();
+    ctx.translate(w * (0.5 + Math.sin(t * 0.11) * 0.004), h * 0.5);
+    ctx.scale(cameraScale, cameraScale);
+    ctx.translate(-w * 0.5, -h * 0.5);
     switch (preset) {
       case 'ink': drawInk(ctx, frame, w, h, phase); break;
       case 'tracking': drawTracking(ctx, frame, w, h); break;
@@ -476,6 +501,23 @@ export default {
       case 'collage': drawCollage(ctx, frame, w, h, phase); break;
       case 'slashes': drawSlashes(ctx, frame, w, h); break;
       default: drawMinimal(ctx, frame, w, h, pulse);
+    }
+    ctx.restore();
+
+    // A short frame-preserving crossfade connects distinct visual presets.
+    // The current frame remains the base; the previous composition ghosts out.
+    if (transitionCanvas && transitionAt >= 0) {
+      const blend = clamp((t - transitionAt) / 0.72);
+      if (blend < 1) {
+        ctx.save();
+        const dprX = ctx.canvas.width / Math.max(1, w);
+        const dprY = ctx.canvas.height / Math.max(1, h);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = (1 - easeOut(blend)) * 0.44;
+        ctx.filter = 'blur(' + (1 - blend) * 3.5 * dprX + 'px)';
+        ctx.drawImage(transitionCanvas, 0, 0);
+        ctx.restore();
+      } else transitionAt = -99;
     }
 
     drawMotes(ctx, w, h, t, preset === 'curtains' ? GOLD : RED);
