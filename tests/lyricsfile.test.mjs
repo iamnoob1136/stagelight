@@ -32,6 +32,8 @@ assert.equal(parsed[0].end, 2.4);
 assert.equal(parsed[0].words.length, 3);
 assert.deepEqual(parsed[0].words.map(word => word.t), [0, 0.4, 0.7]);
 assert.equal(parsed[0].words[0].end, 0.4);
+assert.equal(parsed[0].hasStart, true);
+assert.equal(parsed[0].words[0].hasStart, true);
 
 const lineSynced = [
   'version: "1.0"',
@@ -49,6 +51,20 @@ assert.equal(lineResult[0].start, 1.25);
 assert.equal(lineResult[0].end, 4.5);
 assert.equal(lineResult[1].start, 4.6);
 assert.equal(lineResult[1].words.length, 0);
+
+const untimedLines = [
+  'version: "1.0"',
+  'lines:',
+  '  - text: "This line has no timestamp"',
+  '  - text: "Neither does this one"',
+  'plain: |',
+  '  This line has no timestamp',
+  '  Neither does this one'
+].join("\\n");
+const untimedResult = parseLyricsfile(untimedLines);
+assert.equal(untimedResult.length, 2);
+assert.equal(untimedResult.every(line => line.hasStart === false), true);
+assert.equal(untimedResult.every(line => line.words.every(word => word.hasStart === false)), true);
 
 assert.deepEqual(parseLyricsfile("version: '1.0'\nplain: |\n  Unsynced text"), []);
 console.log('Lyricsfile parser tests passed.');
