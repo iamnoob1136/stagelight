@@ -28,7 +28,7 @@ function similarity(left, right) {
   const b = norm(right);
   if (!a || !b) return 0;
   if (a === b) return 1;
-  if (a.includes(b) || b.includes(a)) return Math.max(0.72, Math.min(a.length, b.length) / Math.max(a.length, b.length));
+  if (a.includes(b) || b.includes(a)) return Math.min(0.95, Math.min(a.length, b.length) / Math.max(a.length, b.length));
   const aa = new Set(a.split(/\s+/));
   const bb = new Set(b.split(/\s+/));
   let overlap = 0;
