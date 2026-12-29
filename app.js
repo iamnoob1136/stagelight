@@ -41,7 +41,7 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
     lines: [], cur: -2, offset: 0,
     demoStart: 0, demoPausedAt: 0, demoPaused: false, duration: 240,
     started: false, style: 'flow', shuffle: false, bass: 0, filter: 'all',
-    accent: [255, 90, 60], refrainLineKeys: new Set(),
+    accent: [255, 90, 60], refrainLineKeys: new Set(), cinemaMode: 'auto',
   };
 
   /* ================================================================== *
@@ -495,7 +495,7 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
         words: L?.words || [], nearLines: near,
         section, refrain: repeated, progress: p, duration: D,
         songTitle: state.song?.title || '', artist: state.song?.artist || '',
-        art: el.art, accent: state.accent, playing: isPlaying(),
+        art: el.art, accent: state.accent, cinemaMode: state.cinemaMode, playing: isPlaying(),
       };
       if (state.scene) state.scene.draw(state.ctx, state.cw, state.ch, frame);
       else state.ctx.clearRect(0, 0, state.cw, state.ch);
@@ -1133,9 +1133,12 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
     if (save !== false) LS.set('ls_style', s);
   }
   function cycleStyle() {
-    const i = STYLES.indexOf(state.style);
-    setStyle(STYLES[(i + 1) % STYLES.length]);
-    if (state.lines.length) renderLine(state.cur);
+    const modes = ['auto', 'minimal', 'kinetic'];
+    const i = modes.indexOf(state.cinemaMode);
+    state.cinemaMode = modes[(i + 1) % modes.length];
+    LS.set('ls_cinema_mode', state.cinemaMode);
+    $('#btnStyle').textContent = 'Cinema: ' + state.cinemaMode[0].toUpperCase() + state.cinemaMode.slice(1);
+    toast('Cinema mode · ' + state.cinemaMode);
   }
 
   function toggleShuffle() {
@@ -1430,6 +1433,9 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
   if (!LS.get('ls_style_v2', false)) { LS.set('ls_style', 'word'); LS.set('ls_style_v2', true); }
   setStyle(LS.get('ls_style', 'word'), false);
   state.shuffle = !!LS.get('ls_shuffle', false);
+  state.cinemaMode = LS.get('ls_cinema_mode', 'auto');
+  if (!['auto','minimal','kinetic'].includes(state.cinemaMode)) state.cinemaMode = 'auto';
+  $('#btnStyle').textContent = 'Cinema: ' + state.cinemaMode[0].toUpperCase() + state.cinemaMode.slice(1);
   $('#btnShuffle').classList.toggle('on', state.shuffle);
   if (LS.get('ls_ratio') === '916') {
     el.stage.classList.add('ratio-916');
