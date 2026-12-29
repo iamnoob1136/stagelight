@@ -341,3 +341,21 @@
 .search-submit { flex:0 0 auto; min-width:84px; height:40px; border:0; border-radius:12px; padding:0 15px; cursor:pointer; background:#fff; color:#08080a; font-size:12px; font-weight:800; }
 .search-submit:hover { transform:translateY(-1px); }
 @media (max-width:720px) { .search-submit { min-width:70px; height:36px; padding:0 11px; } .searchbox { gap:9px; } }
+
+
+/* GULAAB-inspired cinematic lyric stage */
+#frame[data-cinematic="true"] { background:#fafafa; color:#0a0a0a; }
+#frame[data-cinematic="true"] .bg { opacity:.001; }
+#frame[data-cinematic="true"] #tint,
+#frame[data-cinematic="true"] #vignette,
+#frame[data-cinematic="true"] #clock,
+#frame[data-cinematic="true"] #scenebadge { opacity:0; }
+#frame[data-cinematic="true"] #scene { z-index:1; opacity:1; transition:none; }
+#frame[data-cinematic="true"] #lyricwrap { opacity:0; pointer-events:none; }
+#frame[data-cinematic="true"] #status { color:#6b1118; text-shadow:none; font-weight:600; letter-spacing:.08em; }
+#frame[data-cinematic="true"] #progressFill { background:#ff1a1a; box-shadow:0 0 12px rgba(255,26,26,.35); }
+#frame[data-cinematic="true"] #hud { background:rgba(12,12,14,.76); border-color:rgba(0,0,0,.14); }
+#frame[data-cinematic="true"] #nowplaying { color:#1b1010; text-shadow:none; }
+@media (prefers-reduced-motion: reduce) {
+  #frame[data-cinematic="true"] #scene { opacity:1; }
+}
