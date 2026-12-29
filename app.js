@@ -117,26 +117,33 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
 
   /* --- LRCLIB lyricsfile (YAML) — has real word timings and line end times --- */
   function linesFromLyricsfile(lf) {
+    // A YAML line without start_ms is not synchronized. Never turn its
+    // parser default (0) into a real playback timestamp.
+    const timed = lf.filter(L => L.hasStart || (L.words || []).some(w => w.hasStart));
     const out = [];
-    for (let i = 0; i < lf.length; i++) {
-      const L = lf[i];
+    for (let i = 0; i < timed.length; i++) {
+      const L = timed[i];
       const text = String(L.text || '').trim();
       if (!text) continue;
-      const t0 = L.start;
-      let t1 = L.end || (i + 1 < lf.length ? lf[i + 1].start : t0 + 4);
+      const timedWords = (L.words || [])
+        .filter(w => w.hasStart && String(w.text || '').trim())
+        .map(w => ({ t: w.t, text: String(w.text || '').trim() }));
+      const t0 = L.hasStart ? L.start : timedWords[0]?.t;
+      if (!Number.isFinite(t0)) continue;
+      const nextStart = i + 1 < timed.length
+        ? (timed[i + 1].hasStart ? timed[i + 1].start : (timed[i + 1].words || []).find(w => w.hasStart)?.t)
+        : null;
+      let t1 = L.hasEnd && L.end > t0 ? L.end : (Number.isFinite(nextStart) && nextStart > t0 ? nextStart : t0 + 4);
       if (!(t1 > t0)) t1 = t0 + 0.8;
-      let words = (L.words || [])
-        .map((w) => ({ t: Number.isFinite(w.t) ? w.t : t0, text: String(w.text || '').trim() }))
-        .filter((w) => w.text);
-      // some word-synced files split on the hyphen ("(uh-" + "huh,") — glue those back
+
+      // Some word-synced files split on a hyphen — glue fragments back together.
       const glued = [];
-      for (const w of words) {
+      for (const w of timedWords) {
         const prev = glued[glued.length - 1];
         if (prev && /[-–—]$/.test(prev.text)) prev.text += w.text;
         else glued.push({ t: w.t, text: w.text });
       }
-      words = glued;
-      if (!words.length) words = wordsFromPlain(text, t0, t1);
+      const words = glued.length ? glued : wordsFromPlain(text, t0, t1);
       out.push({ time: t0, end: t1, text, words });
     }
     return out;
@@ -147,7 +154,10 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
     if (rec.lyricsfile) {
       try {
         const lf = parseLyricsfile(rec.lyricsfile);
-        if (lf && lf.length) {
+        const hasExplicitTiming = lf.some(line =>
+          line.hasStart || (line.words || []).some(word => word.hasStart)
+        );
+        if (hasExplicitTiming) {
           const lines = linesFromLyricsfile(lf);
           if (lines.length) return lines;
         }
@@ -667,8 +677,9 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
   }
 
   const hasWordSync = (x) => !!(x && (
-    x.hasWordSync ||
-    (x.lyricsfile && parseLyricsfile(x.lyricsfile).some(line => line.words && line.words.length)) ||
+    (x.lyricsfile && parseLyricsfile(x.lyricsfile).some(line =>
+      (line.words || []).some(word => word.hasStart)
+    )) ||
     (x.syncedLyrics && /<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/.test(x.syncedLyrics))
   ));
 
@@ -1326,7 +1337,10 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
           state.cur = -2;
           const wordSync = hasWordSync(rec);
           const parsedFileLines = rec.lyricsfile ? parseLyricsfile(rec.lyricsfile) : [];
-          const lineSync = !!(rec.syncedLyrics || parsedFileLines.some(line => line.end > line.start || (line.words && line.words.length)));
+          const lineSync = !!(
+            (rec.syncedLyrics && /\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/.test(rec.syncedLyrics)) ||
+            parsedFileLines.some(line => line.hasStart || (line.words || []).some(word => word.hasStart))
+          );
           state.song.wordSync = wordSync;
           el.syncQuality.textContent = wordSync ? 'WORD SYNC' : lineSync ? 'LINE SYNC · WORDS ESTIMATED' : 'ESTIMATED';
           el.syncQuality.dataset.quality = wordSync ? 'word' : lineSync ? 'line' : 'estimated';
