@@ -127,4 +127,4 @@ straight from disk blocks the `data/songs.json` fetch.
   still plays the scene.
 - Lyrics are fetched from LRCLIB at runtime; this repo never stores lyric text.
 
-v4.0 · 2026-12-28
+v4.1 · 2026-12-29

@@ -140,11 +140,11 @@
     text-shadow:0 4px 34px rgba(0,0,0,.55)}
 
   #lyricwrap{position:absolute;z-index:3;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;padding:0 7cqw 6cqh;text-align:center;
+    align-items:center;justify-content:center;padding:19cqh 7cqw 7cqh;text-align:center;
     transform:scale(calc(1 + var(--pulse) * .028));transition:transform .07s linear}
   #line{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;
     gap:.18em .3em;max-width:100%;line-height:1.06;font-weight:800;
-    font-size:clamp(26px,8.4cqw,148px);letter-spacing:-.02em;text-wrap:balance}
+    font-size:clamp(16px,calc(8.4cqw * var(--fit, 1)),148px);letter-spacing:-.02em;text-wrap:balance}
   #line.in .w{animation:rise .42s cubic-bezier(.2,.7,.2,1) backwards}
   @keyframes rise{from{transform:translateY(.34em) scale(.94);opacity:0}to{transform:none;opacity:1}}
   .w{display:inline-block;opacity:.24;transition:opacity .18s ease, transform .22s cubic-bezier(.2,1.4,.3,1), text-shadow .25s ease;
@@ -203,7 +203,7 @@
     #nowplaying{display:none}
   }
 
-  #toast{position:fixed;z-index:40;left:50%;top:22px;transform:translateX(-50%) translateY(-6px);
+  #toast{position:fixed;z-index:40;left:50%;bottom:112px;transform:translateX(-50%) translateY(6px);
     background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.16);padding:8px 15px;border-radius:999px;
     font-size:13px;opacity:0;transition:opacity .25s ease, transform .25s ease;pointer-events:none}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -252,7 +252,7 @@
   <div id="grid"></div>
   <p id="libmsg">Loading songs…</p>
 
-  <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v4.0 · 2026-12-28</span></p>
+  <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v4.1 · 2026-12-29</span></p>
 
   <div id="dock" hidden>
     <div class="dthumb" id="dockThumb"></div>
@@ -575,6 +575,8 @@
     }
     const L = state.lines[i];
     el.line.innerHTML = '';
+    const len = Math.max(6, L.text.length);
+    el.line.style.setProperty('--fit', Math.max(0.42, Math.min(1, Math.pow(22 / len, 0.55))).toFixed(3));
     for (const w of L.words) {
       const s = document.createElement('span');
       s.className = 'w up';
