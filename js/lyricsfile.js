@@ -27,17 +27,17 @@ export function parseLyricsfile(source) {
     if (match) {
       const indent = match[1].length;
       if (!currentLine || !inWords || indent <= lineIndent) {
-        currentLine = { text: unquote(match[2]), start: 0, end: 0, words: [] };
+        currentLine = { text: unquote(match[2]), start: 0, end: 0, hasStart: false, hasEnd: false, words: [] };
         lines.push(currentLine);
         lineIndent = indent;
         wordsIndent = -1;
         inWords = false;
         currentWord = null;
       } else if (inWords && indent > wordsIndent) {
-        currentWord = { text: unquote(match[2]), t: currentLine.start };
+        currentWord = { text: unquote(match[2]), t: currentLine.start, hasStart: false, hasEnd: false };
         currentLine.words.push(currentWord);
       } else {
-        currentLine = { text: unquote(match[2]), start: 0, end: 0, words: [] };
+        currentLine = { text: unquote(match[2]), start: 0, end: 0, hasStart: false, hasEnd: false, words: [] };
         lines.push(currentLine);
         lineIndent = indent;
         wordsIndent = -1;
@@ -61,8 +61,8 @@ export function parseLyricsfile(source) {
     if (match) {
       const indent = match[1].length;
       const time = Number(match[2]) / 1000;
-      if (inWords && currentWord && indent > wordsIndent) currentWord.t = time;
-      else if (indent > lineIndent) currentLine.start = time;
+      if (inWords && currentWord && indent > wordsIndent) { currentWord.t = time; currentWord.hasStart = true; }
+      else if (indent > lineIndent) { currentLine.start = time; currentLine.hasStart = true; }
       continue;
     }
 
@@ -70,8 +70,8 @@ export function parseLyricsfile(source) {
     if (match) {
       const indent = match[1].length;
       const time = Number(match[2]) / 1000;
-      if (inWords && currentWord && indent > wordsIndent) currentWord.end = time;
-      else if (indent > lineIndent) currentLine.end = time;
+      if (inWords && currentWord && indent > wordsIndent) { currentWord.end = time; currentWord.hasEnd = true; }
+      else if (indent > lineIndent) { currentLine.end = time; currentLine.hasEnd = true; }
       continue;
     }
 
@@ -84,8 +84,9 @@ export function parseLyricsfile(source) {
 
   for (const line of lines) {
     line.words = line.words.filter(word => word.text);
-    if (line.start === 0 && line.words.length && line.words[0].t > 0) {
+    if (!line.hasStart && line.words.length && line.words[0].hasStart) {
       line.start = line.words[0].t;
+      line.hasStart = true;
     }
   }
   return lines.filter(line => line.text);
