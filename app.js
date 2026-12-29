@@ -41,7 +41,7 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
     lines: [], cur: -2, offset: 0,
     demoStart: 0, demoPausedAt: 0, demoPaused: false, duration: 240,
     started: false, style: 'flow', shuffle: false, bass: 0, filter: 'all',
-    accent: [255, 90, 60],
+    accent: [255, 90, 60], refrainLineKeys: new Set(),
   };
 
   /* ================================================================== *
@@ -419,6 +419,8 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
   window.addEventListener('resize', () => { if (!el.stage.hidden) resizeCanvas(); });
 
   let lastT = 0;
+  let lastSceneDraw = 0;
+  const SCENE_FRAME_MS = 1000 / 24;
   let scrubbing = false;
 
   function loop(ts) {
@@ -452,8 +454,12 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
       el.frame.style.setProperty('--pulse', state.bass.toFixed(3));
     }
 
-    if (state.ctx) {
+    // Scene choreography is intentionally rendered at the reference's 24fps.
+    // The player/lyric clock still updates every animation frame.
+    if (state.ctx && ts - lastSceneDraw >= SCENE_FRAME_MS) {
+      lastSceneDraw = ts;
       const L = state.lines[state.cur];
+      const D = duration();
       let wordIndex = -1, wordProgress = 0;
       if (L) {
         for (let k = 0; k < L.words.length; k++) if (t >= L.words[k].t) wordIndex = k;
@@ -463,16 +469,37 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
           wordProgress = Math.min(1, Math.max(0, (t - t0) / Math.max(0.05, t1 - t0)));
         }
       }
-      const frozen = REDUCED.matches;
+      const p = D ? Math.max(0, Math.min(1, now() / D)) : 0;
+      const section = p < 0.055 ? 'intro'
+        : p < 0.275 ? 'verse'
+        : p < 0.40 ? 'prechorus'
+        : p < 0.62 ? 'chorus'
+        : p < 0.74 ? 'verse'
+        : p < 0.90 ? 'bridge'
+        : p < 0.96 ? 'chorus' : 'outro';
+      const normLine = (value) => String(value || '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ').trim();
+      const currentKey = normLine(L && L.text);
+      const repeated = !!currentKey && state.refrainLineKeys.has(currentKey);
+      const near = [
+        state.lines[state.cur - 1]?.text || '',
+        L?.text || '',
+        state.lines[state.cur + 1]?.text || ''
+      ];
+      const frozen = REDUCED && REDUCED.matches;
       const frame = {
         t: frozen ? 0 : t, dt: frozen ? 0 : dt,
         bass: frozen ? 0 : state.bass,
         lineIndex: state.cur, wordIndex, wordProgress,
-        accent: state.accent, playing: isPlaying(),
+        lineText: L?.text || '', nextLine: state.lines[state.cur + 1]?.text || '',
+        words: L?.words || [], nearLines: near,
+        section, refrain: repeated, progress: p, duration: D,
+        songTitle: state.song?.title || '', artist: state.song?.artist || '',
+        art: el.art, accent: state.accent, playing: isPlaying(),
       };
       if (state.scene) state.scene.draw(state.ctx, state.cw, state.ch, frame);
       else state.ctx.clearRect(0, 0, state.cw, state.ch);
-      drawStageLight(state.ctx, state.cw, state.ch, frame);
+      if (!state.scene || state.scene.name !== 'GULAAB · Kinetic Cinema') drawStageLight(state.ctx, state.cw, state.ch, frame);
     }
   }
   requestAnimationFrame(loop);
@@ -1301,6 +1328,7 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
     document.title = song.title + ' — Stagelight';
     if (location.hash !== '#s=' + song.id) history.replaceState(null, '', '#s=' + song.id);
     el.line.innerHTML = ''; el.nextline.textContent = '';
+    el.frame.dataset.cinematic = 'true';
     el.syncQuality.textContent = 'CHECKING SYNC…';
     el.syncQuality.dataset.quality = 'pending';
     el.canvas.classList.remove('on');
@@ -1309,16 +1337,19 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
     resizeCanvas();
     setArt('https://i.ytimg.com/vi/' + encodeURIComponent(song.videoId) + '/hqdefault.jpg');
 
-    // scene module
+    // Use the same cinematic choreography for every track, whether it came
+    // from the starter catalogue, search, a saved item, or a pasted link.
     state.scene = null;
     try {
-      const mod = await import('./' + song.scene);
+      const mod = await import('./scenes/cinematic.js');
       if (token !== loadToken) return;
       state.scene = mod.default;
+      document.getElementById('scenename').textContent = state.scene.name || 'Kinetic Cinema';
       if (state.scene && state.scene.init) state.scene.init(state.cw, state.ch);
       el.canvas.classList.add('on');
     } catch (err) {
-      console.warn('scene failed to load:', err);
+      el.frame.dataset.cinematic = 'false';
+      console.warn('cinematic scene failed to load:', err);
     }
 
     // lyrics (async, non-blocking, retryable)
@@ -1334,6 +1365,12 @@ import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js
             return;
           }
           state.lines = linesFromRecord(rec, rec.duration || song.duration || 0);
+          const repeatCounts = new Map();
+          for (const line of state.lines) {
+            const key = String(line.text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            if (key.length >= 8) repeatCounts.set(key, (repeatCounts.get(key) || 0) + 1);
+          }
+          state.refrainLineKeys = new Set([...repeatCounts].filter(([, count]) => count > 1).map(([key]) => key));
           state.cur = -2;
           const wordSync = hasWordSync(rec);
           const parsedFileLines = rec.lyricsfile ? parseLyricsfile(rec.lyricsfile) : [];
