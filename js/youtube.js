@@ -5,7 +5,7 @@ const SEARCH_CACHE_TTL = 12 * 60 * 60 * 1000;
 const SEARCH_CACHE_LIMIT = 20;
 
 function normalizedQuery(value) {
-  return String(value || '').toLowerCase().replace(/\\s+/g, ' ').trim();
+  return String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 function readSearchCache(query) {
