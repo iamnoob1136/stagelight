@@ -208,7 +208,7 @@ function drawLetterbox(ctx, s, w, h, phase) {
   drawImageCrop(ctx, s.art, 0, y, w, stripH, 0.72, 'grayscale(1) contrast(1.12)');
   ctx.fillStyle = 'rgba(0,0,0,.24)'; ctx.fillRect(0, y, w, stripH);
   const line = String(s.lineText || '').toUpperCase();
-  const size = fitFont(ctx, line, w * 0.88, h * 0.045, '300 ' + 34 + 'px Montserrat, Arial, sans-serif', 300);
+  const size = fitFont(ctx, line, w * 0.88, h * 0.045, 'Montserrat, Arial, sans-serif', 300);
   glowText(ctx, line, w * 0.08, y - h * 0.07, '300 ' + size + 'px Montserrat, Arial, sans-serif', RED, 8, 0.9, 'left');
   glowText(ctx, String(s.nextLine || '').toUpperCase(), w * 0.92, y + stripH + h * 0.07, '300 ' + size + 'px Montserrat, Arial, sans-serif', RED, 8, 0.55, 'right');
 }
@@ -252,7 +252,7 @@ function drawTilt(ctx, s, w, h, phase) {
   drawImageCrop(ctx, s.art, -cardW / 2 + 12, -cardH / 2 + 12, cardW - 24, cardH - 24, 0.92, 'sepia(.25) saturate(.8)');
   ctx.restore();
   const line = s.lineText || '';
-  const size = fitFont(ctx, line, w * 0.82, h * 0.115, 'italic 52px "Great Vibes", cursive', 400);
+  const size = fitFont(ctx, line, w * 0.82, h * 0.115, 'Great Vibes, cursive', 400);
   glowText(ctx, line, w * 0.5, h * 0.79, '400 ' + size + 'px "Great Vibes", cursive', RED, 24);
 }
 
@@ -330,7 +330,7 @@ function drawDoor(ctx, s, w, h, phase) {
   ctx.strokeStyle = 'rgba(221,173,111,.65)'; ctx.lineWidth = 2;
   const doorX = w * 0.5 - gap;
   ctx.strokeRect(doorX - 24, h * 0.08, Math.max(0, gap - 12), h * 0.84);
-  if (phase > 0.45) drawPhrase(ctx, s, w, h, { family: '300 24px Montserrat, Arial, sans-serif', size: h * 0.065, color: WHITE, activeColor: WHITE, invert: true, glow: 9 });
+  if (phase > 0.45) drawPhrase(ctx, s, w, h, { family: 'Montserrat, Arial, sans-serif', weight: 300, size: h * 0.065, color: WHITE, activeColor: WHITE, invert: true, glow: 9 });
 }
 
 function drawInvert(ctx, s, w, h, pulse) {
@@ -367,7 +367,7 @@ function drawNested(ctx, s, w, h, phase, pulse) {
   setBg(ctx, w, h, 'rgb(' + r + ',' + g + ',' + b + ')');
   const words = currentWords(s);
   const big = words[Math.max(0, s.wordIndex)]?.text || s.lineText || 'FEEL';
-  const size = Math.max(h * 0.28, fitFont(ctx, big.toUpperCase(), w * 1.4, h * 0.42, '900 220px Montserrat, Arial, sans-serif', 900));
+  const size = Math.min(h * 0.38, w * 0.96, fitFont(ctx, big.toUpperCase(), w * 0.96, h * 0.38, 'Montserrat, Arial, sans-serif', 900));
   glowText(ctx, big.toUpperCase(), w * 0.5, h * 0.49, '900 ' + size + 'px Montserrat, Arial, sans-serif', mix > 0.55 ? WHITE : RED, 20, 0.9);
   const inset = w * (0.34 - 0.16 * easeOut(phase));
   ctx.save();
@@ -410,7 +410,7 @@ function drawSlashes(ctx, s, w, h) {
   }
   ctx.restore();
   glowText(ctx, s.lineText || '', w * 0.5, h * 0.54, '400 ' + h * 0.105 + 'px "Great Vibes", cursive', RED, 26, 0.74);
-  if (s.wordIndex >= 0) drawPhrase(ctx, s, w, h, { size: h * 0.052, y: h * 0.78, family: '300 20px Montserrat, Arial, sans-serif', weight: 300, glow: 12, futureAlpha: 0.18 });
+  if (s.wordIndex >= 0) drawPhrase(ctx, s, w, h, { size: h * 0.052, y: h * 0.78, family: 'Montserrat, Arial, sans-serif', weight: 300, glow: 12, futureAlpha: 0.18 });
 }
 
 const PRESET_SETS = {
