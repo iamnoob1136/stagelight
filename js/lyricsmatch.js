@@ -66,7 +66,8 @@ export function lyricSearchCandidates(song) {
   for (const match of quoted) add(match[1], channelArtist);
 
   add(rawTitle, channelArtist);
-  return candidates.slice(0, 4).map(({ title, artist }) => ({ title, artist }));
+  add(rawTitle, ''); // Last-resort title-only search when the channel is a label.
+  return candidates.slice(0, 5).map(({ title, artist }) => ({ title, artist }));
 }
 
 function isTimed(record) {
