@@ -1,91 +1,58 @@
 # Stagelight
 
-Hand-made lyric stages. Pick a song, press play: big word-by-word lyrics, a clock on top,
-and an animated scene built for that track.
+A lyric-led music visualiser. Search for a track, play it, and let its lyrics animate over a custom scene.
 
-Static site — plain HTML + CSS + JS. No build step, no backend, no keys.
+**Live app:** https://iamnoob1136.github.io/stagelight/
 
-## How it works
+## What is in v5
 
-| Piece | What it does |
-|---|---|
-| `index.html` | The app: library screen, stage, lyric engine, canvas loop |
-| `data/songs.json` | The song database: id, title, artist, YouTube id, scene file, accent |
-| `scenes/<id>.js` | One custom animated scene per song (canvas 2D) |
+- **Discover:** search YouTube for public, embeddable music videos from inside the app.
+- **Paste a link:** use a YouTube, youtu.be, or YouTube Music URL. Without a search key, enter the title and artist with the link.
+- **Lyrics:** look up a matching LRCLIB record using title, artist, and track duration.
+- **Real word sync:** use LRCLIB word timestamps when the selected record contains them.
+- **Honest fallbacks:** line-synced lyrics use estimated movement between words; plain lyrics receive an approximate timeline. The stage never labels these fallbacks as true word sync.
+- **Live scene:** discovered songs get a shared generative scene that pulses on lyric-word changes. The three hand-made starter songs keep their custom scenes.
+- **Your library / Recent:** save tracks and retain recent plays in this browser using local storage.
+- **Minimal player:** three large playback buttons; sync, style, ratio, shuffle, local audio, share, fullscreen, and help are in the secondary drawer.
+- **Fine sync:** adjust lyrics in 0.10-second steps, or 0.02-second steps with Shift + arrow keys. Sync offset is stored per track.
 
-Flow: library reads `data/songs.json` → you pick a song → the page loads that song's scene
-module, embeds the YouTube player (blurred into the background), fetches synced lyrics from
-[LRCLIB](https://lrclib.net) and runs the word-by-word stage over the scene.
+## Enable in-app YouTube search
 
-## What you get on the stage
+GitHub Pages is static hosting, so it cannot safely keep a private API secret on a server. Stagelight uses the official YouTube Data API v3 from the browser.
 
-- **Word-by-word lyrics** — the line is huge, each word lights and scales as it is sung.
-  Word timing is real: LRCLIB's `lyricsfile` carries a start time per word when the record
-  has word sync, and the line's `end_ms` bounds the estimate when it doesn't.
-- **Right record, right length** — a song's `lrcId` pins the exact LRCLIB record; the picker
-  prefers a word-timed record whose duration matches the video within 2.5 s.
-- **Sync tools** — `←`/`→` nudge ±0.25 s (hold Shift for ±0.05 s), `Z` re-aligns the current
-  line to now, and the offset is saved per song.
-- **Five lyric styles** — **Word** (default: the sung word is huge at the bottom of a stack, the last two
-  words shrink above it, unsung words stay hidden; sizes run on a real spring, not a CSS tween,
-  in the rounded Nunito face), **Stars** (words scattered as a constellation: each word appears on its
-  beat, thin lines link it to its nearest sung neighbours, the active word grows a ring and sparkle),
-  Flow, Lens (words focus in from blur), Pulse.
-- **A scene per song** — drawn on canvas behind the lyrics; it reacts to the beat and to
-  each sung word (`wordIndex`, `wordProgress`).
-- **Lock-screen clock** — date + 24 h time, top centre.
-- **Progress bar** — click or drag along the bottom to seek.
-- **Prev / Next / Shuffle** — auto-advances when a video ends.
-- **Share** — copies a link that opens straight on this song (`#s=<id>`).
-- **Local file** — swap YouTube audio for a file from your device; turns on the real bass pulse.
-- **16:9 / 9:16** framing for reels, fullscreen, and a `?` key cheat-sheet.
-- Remembers style, ratio, shuffle and the per-song lyric offset between visits.
+1. Open [Google Cloud Credentials](https://console.cloud.google.com/apis/credentials).
+2. Create a project (or select one) and enable **YouTube Data API v3**.
+3. Create an API key.
+4. Restrict the key to **HTTP referrers** and add `https://iamnoob1136.github.io/*`.
+5. Under API restrictions, allow **YouTube Data API v3** only.
+6. In Stagelight, open **Search setup**, paste the key, and save.
 
-## The interface
+The key is stored only in this browser's local storage; it is not committed to this repository. A browser key is visible to the browser, so referrer and API restrictions are important. Daily YouTube API quota limits still apply.
 
-- **Library** — big headline, glass search (`⌘K` / `Ctrl+K` focuses it), filter chips
-  (All / Word timing / Line timing / Shuffle), 3-up cards with a timing badge on the cover,
-  the scene name, and a **dock** at the bottom that keeps playing while you browse.
-- **Stage** — scene badge top-left, clock top-centre, one huge lyric line, song name
-  bottom-left, time bottom-right, slim progress bar, and a compact HUD that appears on move.
-- Mobile: single column, no keyboard hint, dock collapses to cover + transport.
+Without a key, the three starter songs still work and you can paste a YouTube link. Enter its song title and artist so LRCLIB can find the correct lyrics.
 
-## Controls
+## How timing works
 
-`Space` play/pause · `←` `→` lyric offset ±0.25 s · `N` / `P` next / previous song ·
-`S` shuffle · `Y` lyric style · `T` 16:9 / 9:16 · `F` fullscreen · `?` help ·
-`Esc` back to the library. **Preview** plays the scene on a fake clock (no audio).
+1. The YouTube IFrame player supplies the current playback position.
+2. Stagelight requests the matching LRCLIB record using song title, artist, and duration.
+3. If a Lyricsfile contains per-word start times, those are used as-is.
+4. If only synced LRC lines exist, the line start times are real, while the movement between words is estimated from word length.
+5. If only plain lyrics exist, a rough timeline is distributed across the track and identified as approximate.
 
-## Add a song
+The app cannot read audio samples from a YouTube iframe because it is cross-origin. Therefore YouTube mode follows the player's clock and can animate on lyric events, but cannot calculate true bass energy from the embedded audio. Selecting a local audio file enables Web Audio analysis and bass-reactive effects. This is a browser security boundary, not a missing API key.
 
-Ask in chat: *"add <song> by <artist>"*. That is the whole process — the scene gets written,
-the entry gets added to `data/songs.json`, and the site is updated.
+Some YouTube uploads disable embedding, disappear, or have age/region restrictions. Search filters for embeddable uploads, but availability can still change between search and playback.
 
-The pipeline for one song:
+## Repository structure
 
-1. **Find the YouTube video id** — the official video / audio upload (11-char id), and note its length.
-2. **Pick the lyrics record** — `/api/v2/search?track_name=…&artist_name=…` lists `hasWordSync`
-   and `duration`. Take a `hasWordSync: true` record whose duration matches the video; if none
-   matches, take the record whose duration matches best. Put its `id` in `lrcId`.
-3. **Write the scene** — `scenes/<id>.js`, one file, one idea. See the API below.
-4. **Add the entry** to `data/songs.json`:
+- `index.html` — app shell and library/stage markup.
+- `styles.css` — library, stage, responsive layout, and controls.
+- `app.js` — player lifecycle, lyric parser, animation loop, library state.
+- `js/youtube.js` — YouTube Data API search, link parsing, video metadata.
+- `data/songs.json` — three curated starter tracks.
+- `scenes/*.js` — hand-made song scenes and the shared live scene.
 
-   ```json
-   {
-     "id": "attention",
-     "title": "Attention",
-     "artist": "Charlie Puth",
-     "videoId": "nfs8NYg7yQM",
-     "duration": 232,
-     "lrcId": 8276851,
-     "scene": "scenes/attention.js",
-     "sceneName": "Crimson Haze",
-     "accent": "#ff5a3c",
-     "note": "slow red haze, vinyl rings, drifting embers"
-   }
-   ```
-5. **Test** — open the site, press **Preview** on the card: the scene runs on a fake clock,
-   no audio needed, so you can judge the animation in seconds.
+No build step or package install is required. GitHub Pages serves the static app.
 
 ## Scene API
 
@@ -93,42 +60,28 @@ A scene is an ES module with a default export:
 
 ```js
 export default {
-  name: 'Crimson Haze',
-  init(w, h) {},          // optional — called on load and on resize; reset any state here
-  draw(ctx, w, h, s) {},  // called every frame; draw onto a cleared canvas
+  name: 'Example',
+  init(w, h) {},
+  draw(ctx, w, h, frame) {}
 };
 ```
 
-`s` (the frame state) carries:
+The frame contains `t` (song time), `dt`, `bass` (0–1; local file mode only), `lineIndex`, `wordIndex`, `wordProgress`, `accent`, and `playing`.
 
-| Field | Meaning |
-|---|---|
-| `t` | song time in seconds |
-| `dt` | seconds since the last frame |
-| `bass` | 0–1 bass energy (local audio file mode only, else 0) |
-| `lineIndex` | index of the current lyric line (−1 before the first) |
-| `wordIndex` | index of the word being sung in that line |
-| `wordProgress` | 0–1 through that word |
-| `accent` | `[r, g, b]` — the song's colour |
-| `playing` | whether playback is running |
+## Keyboard controls
 
-Rules for a good scene: `ctx.clearRect(0, 0, w, h)` first; never draw over the middle too
-heavily (the lyrics sit there); no network, no imports; keep it under ~120 lines.
+- Space: play / pause
+- Left / Right: adjust lyric offset by 0.10 seconds
+- Shift + Left / Right: adjust lyric offset by 0.02 seconds
+- Z: sync the current lyric line to the playhead (best pressed as a line begins)
+- N / P: next / previous
+- S: shuffle
+- Y: cycle lyric style
+- T: switch 16:9 / 9:16
+- F: fullscreen
+- ?: help
+- Escape: close an overlay, or return to the library
 
-## Deploy
+## Privacy and storage
 
-GitHub Pages: repo → **Settings → Pages → Deploy from a branch → main / (root)**.
-Live at `https://iamnoob1136.github.io/stagelight/`.
-
-Note: the page needs to be served over http(s) (Pages does this). Opening `index.html`
-straight from disk blocks the `data/songs.json` fetch.
-
-## Limits
-
-- A browser cannot read the audio stream out of a YouTube embed, so YouTube mode syncs
-  from the player's clock — the bass pulse only works in **local file** mode.
-- Some videos disallow embedding; the app reports the YouTube error code, and **Preview**
-  still plays the scene.
-- Lyrics are fetched from LRCLIB at runtime; this repo never stores lyric text.
-
-v4.5 · 2026-12-29
+Saved tracks, recent plays, per-song sync offsets, player preferences, and the optional YouTube API key are stored in this browser's local storage. They are not synced to an account and do not follow you to another device. LRCLIB receives song title/artist lookup requests; Google receives YouTube search requests when search is used.

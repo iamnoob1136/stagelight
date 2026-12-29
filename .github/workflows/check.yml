@@ -1,0 +1,51 @@
+name: Stagelight checks
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript module syntax
+        run: |
+          node --input-type=module --check < app.js
+          node --input-type=module --check < js/youtube.js
+          for file in scenes/*.js; do node --input-type=module --check < "$file"; done
+      - name: Check HTML IDs, local assets, and song data
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+                  self.assets = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
+                  for name in ("src", "href"):
+                      value = attrs.get(name, "")
+                      if value.startswith("./"):
+                          self.assets.append(value[2:].split("#")[0].split("?")[0])
+          html = Path("index.html").read_text(encoding="utf-8")
+          p = Check()
+          p.feed(html)
+          duplicates = [k for k, v in Counter(p.ids).items() if v > 1]
+          missing = [x for x in p.assets if x and not Path(x).exists()]
+          assert not duplicates, f"Duplicate HTML IDs: {duplicates}"
+          assert not missing, f"Missing local assets: {missing}"
+          data = json.loads(Path("data/songs.json").read_text(encoding="utf-8"))
+          assert data.get("songs"), "Starter song catalogue is empty"
+          print(f"HTML checked: {len(p.ids)} unique IDs, {len(p.assets)} local assets, {len(data['songs'])} starter songs")
+          PY

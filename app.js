@@ -841,7 +841,7 @@ import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, pa
       card.querySelector('.play').onclick = (e) => { e.stopPropagation(); play(); };
       card.querySelector('.save-toggle').onclick = (e) => { e.stopPropagation(); toggleSaved(s); };
       card.onclick = play;
-      card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } };
+      card.onkeydown = (e) => { if (e.target !== card) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } };
       el.grid.appendChild(card);
     }
 
@@ -919,8 +919,12 @@ import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, pa
   el.settingsPanel.addEventListener('click', e => { if (e.target === el.settingsPanel) setSettingsPanel(false); });
   document.getElementById('saveApiKey').onclick = () => {
     const ok = saveYouTubeApiKey(el.ytApiKey.value);
-    el.apiKeyStatus.textContent = ok ? 'Saved in this browser. Try searching again.' : 'Could not save the key in this browser.';
-    if (ok && el.search.value.trim()) runSearch(el.search.value);
+    el.apiKeyStatus.textContent = ok ? 'Saved in this browser.' : 'Could not save the key in this browser.';
+    if (ok) {
+      const query = el.search.value.trim();
+      setSettingsPanel(false);
+      if (query) runSearch(query);
+    }
   };
   document.getElementById('clearApiKey').onclick = () => {
     saveYouTubeApiKey('');
@@ -1224,7 +1228,12 @@ import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, pa
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (el.stage.hidden) return;
     if (e.key === '?' || (e.key === '/' && e.shiftKey)) { e.preventDefault(); toggleHelp(); return; }
-    if (e.key === 'Escape') { if (el.help.classList.contains('show')) toggleHelp(false); else backToLibrary(); return; }
+    if (e.key === 'Escape') {
+      if (el.help.classList.contains('show')) toggleHelp(false);
+      else if (!el.settingsDrawer.hidden) setStageDrawer(false);
+      else backToLibrary();
+      return;
+    }
     if (el.help.classList.contains('show')) { toggleHelp(false); return; }
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if (e.code === 'ArrowLeft') offsetBy(e.shiftKey ? -0.02 : -0.10);
@@ -1331,6 +1340,13 @@ import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, pa
           const wordSync = hasWordSync(rec);
           const lineSync = !!(rec.syncedLyrics || rec.lyricsfile);
           state.song.wordSync = wordSync;
+          const currentId = trackIdentity(state.song);
+          state.savedSongs = state.savedSongs.map(x => trackIdentity(x) === currentId ? { ...x, wordSync } : x);
+          state.recentSongs = state.recentSongs.map(x => trackIdentity(x) === currentId ? { ...x, wordSync } : x);
+          try {
+            localStorage.setItem(SAVED_KEY, JSON.stringify(state.savedSongs));
+            localStorage.setItem(RECENT_KEY, JSON.stringify(state.recentSongs));
+          } catch (e) {}
           setStatus(state.lines.length ? '' : 'No timed lyrics for this track — the scene still plays.');
           if (state.lines.length) toast(wordSync ? 'Word-level sync ✓' : lineSync ? 'Line sync · word timing estimated' : 'Approximate lyric timing');
         })
