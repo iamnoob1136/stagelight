@@ -10,6 +10,8 @@
 <meta property="og:description" content="Hand-made lyric stages for songs. Pick one and play.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0c'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='30' font-weight='bold' fill='%23ff5a3c' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
 <style>
+  @font-face{font-family:'Nunito';font-style:normal;font-weight:800;font-display:swap;
+    src:url('fonts/nunito-800.woff2') format('woff2')}
   :root{ --c1:#ff5a3c; --ink:#fff; --pulse:0; }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#050506;color:var(--ink);
@@ -164,14 +166,18 @@
   #frame[data-style="pulse"] .w.now{opacity:1;transform:scale(1.32) translateY(-.04em)}
   #frame[data-style="pulse"] .w.past{opacity:.1}
   #frame[data-style="pulse"] #nextline{opacity:.16}
-  #frame[data-style="word"] #line{font-size:clamp(34px,calc(18cqw * var(--fit,1)),280px);gap:.02em .2em;line-height:.92;align-items:center}
-  #frame[data-style="word"] .w{font-size:calc(1em * var(--k, .3));opacity:.3;transform:none;
-    transition:font-size .22s cubic-bezier(.2,.9,.2,1), opacity .2s ease;text-shadow:0 4px 30px rgba(0,0,0,.55)}
-  #frame[data-style="word"] .w.past{opacity:.5}
-  #frame[data-style="word"] .w.up{opacity:.22}
-  #frame[data-style="word"] .w.now{opacity:1;font-size:1em;transform:none;
-    text-shadow:0 0 .32em rgba(255,255,255,.22), 0 10px 44px rgba(0,0,0,.65)}
-  #frame[data-style="word"] #nextline{opacity:.2}
+  #frame[data-style="word"] #lyricwrap{justify-content:flex-end;padding-bottom:29cqh}
+  #frame[data-style="word"] #line{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-end;
+    gap:0;line-height:.95;letter-spacing:-.03em;
+    font-family:'Nunito',system-ui,-apple-system,'SF Pro Rounded','Segoe UI',sans-serif;
+    font-size:clamp(28px,calc(16cqw * var(--fit,1)),230px)}
+  #frame[data-style="word"] #line.in .w{animation:none}
+  #frame[data-style="word"] .w{display:block;font-size:calc(1em * var(--k, .3));opacity:var(--o,.25);transform:none;
+    transition:opacity .18s ease;text-shadow:0 4px 30px rgba(0,0,0,.5);will-change:font-size}
+  #frame[data-style="word"] .w.up{display:none}
+  #frame[data-style="word"] .w.gone{display:none}
+  #frame[data-style="word"] .w.now{text-shadow:0 0 .16em rgba(255,255,255,.55),0 0 .8em rgba(255,255,255,.2),0 14px 46px rgba(0,0,0,.6)}
+  #frame[data-style="word"] #nextline{display:none}
 
   #status{position:absolute;z-index:4;left:50%;bottom:11cqh;transform:translateX(-50%);
     font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.55;pointer-events:none;
@@ -260,7 +266,7 @@
   <div id="grid"></div>
   <p id="libmsg">Loading songs…</p>
 
-  <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v4.2 · 2026-12-29</span></p>
+  <p class="lib-foot"><span id="count"></span> songs · lyrics from LRCLIB · <span id="stamp">v4.3 · 2026-12-29</span></p>
 
   <div id="dock" hidden>
     <div class="dthumb" id="dockThumb"></div>
@@ -576,6 +582,7 @@
 
   function renderLine(i) {
     spans = [];
+    lastActive = -99;
     if (i < 0) {
       el.line.innerHTML = '';
       el.nextline.textContent = state.lines[0] ? state.lines[0].text : '';
@@ -606,18 +613,61 @@
     el.nextline.textContent = state.lines[i + 1] ? state.lines[i + 1].text : '';
   }
 
+  let lastActive = -99;
+
   function updateWords(t) {
     const L = state.lines[state.cur];
-    if (!L) return;
+    if (!L) return -1;
     let active = -1;
     for (let k = 0; k < L.words.length; k++) { if (t >= L.words[k].t) active = k; else break; }
     for (let k = 0; k < spans.length; k++) {
-      const cls = k === active ? 'now' : (k < active ? 'past' : 'up');
+      const dist = active - k;
+      // the "word" style keeps only the last 3 sung words on the stack
+      let cls = k === active ? 'now' : (k < active ? 'past' : 'up');
+      if (state.style === 'word' && dist >= 3) cls = 'gone';
       const s = spans[k];
       if (s._c !== cls) { s._c = cls; s.className = 'w ' + cls; }
-      const dist = active - k;                 // used by the "word" style
-      const kk = dist > 0 ? Math.max(0.26, 0.56 - (dist - 1) * 0.2) : (dist === 0 ? 1 : 0.26);
-      s.style.setProperty('--k', kk.toFixed(2));
+      // flow / lens / pulse use a fixed size step; "word" is spring-driven (see stepWordSprings)
+      if (state.style !== 'word') {
+        const kk = dist > 0 ? Math.max(0.26, 0.56 - (dist - 1) * 0.2) : (dist === 0 ? 1 : 0.26);
+        s.style.setProperty('--k', kk.toFixed(2));
+      }
+      s.style.setProperty('--o', (dist === 0 ? 1 : dist === 1 ? 0.62 : dist === 2 ? 0.42 : dist === 3 ? 0.28 : 0.12).toFixed(2));
+    }
+    if (active !== lastActive) {
+      lastActive = active;
+      if (active >= 0 && spans[active]) { spans[active]._kick = true; }
+    }
+    return active;
+  }
+
+  /* real spring per word: value + velocity, integrated each frame (sub-stepped so 60/120 Hz match) */
+  function wordTarget(dist) {
+    if (dist === 0) return 1;
+    if (dist === 1) return 0.52;
+    if (dist === 2) return 0.32;
+    if (dist === 3) return 0.2;
+    return 0.12;
+  }
+
+  function stepWordSprings(active, dt) {
+    for (let k = 0; k < spans.length; k++) {
+      const s = spans[k];
+      const dist = active - k;
+      if (dist < 0) { s._v = 0.3; s._vel = 0; s.style.setProperty('--k', '0.30'); continue; }
+      const target = wordTarget(dist);
+      if (s._v === undefined) { s._v = target; s._vel = 0; }
+      if (s._kick && dist === 0) { s._vel += 9; s._kick = false; }   // pop in, overshoot, settle
+      let v = s._v, vel = s._vel;
+      const steps = Math.max(1, Math.min(8, Math.ceil(dt / 0.006)));
+      const h = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        const a = -260 * (v - target) - 24 * vel;
+        vel += a * h;
+        v += vel * h;
+      }
+      s._v = v; s._vel = vel;
+      s.style.setProperty('--k', Math.max(0.05, v).toFixed(3));
     }
   }
 
@@ -656,7 +706,8 @@
 
     const idx = findLine(t);
     if (idx !== state.cur) { state.cur = idx; renderLine(idx); }
-    updateWords(t);
+    const activeWord = updateWords(t);
+    if (state.style === 'word') stepWordSprings(activeWord, dt);
 
     const dur = duration();
     el.hudTime.textContent = dur ? (fmt(now()) + ' / ' + fmt(dur)) : fmt(now());
