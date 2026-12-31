@@ -1,3 +1,30 @@
-/* Stagelight styles */
-@import url('./styles-a.css');
-@import url('./styles-b.css');
+/* Base styles from last known-good commit */
+@import url("https://cdn.jsdelivr.net/gh/iamnoob1136/stagelight@0d535a5b62cb2b7a820859d9f193f73559a36ff2/styles.css");
+
+/* UI fixes — mobile nav, dock progress, stage discoverability, safe areas */
+@media (max-width: 720px) {
+  .links { display: flex !important; gap: 4px; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .links::-webkit-scrollbar { display: none; }
+  .navlink { padding: 9px 12px; white-space: nowrap; font-size: 12px; min-height: 40px; }
+  #dock .bar { display: block !important; min-width: 48px; flex: 1; height: 6px; }
+  #dock .dtime { display: block !important; font-size: 11px; min-width: 34px; }
+  #dock .dt span { display: none; }
+  #library { padding-bottom: calc(125px + env(safe-area-inset-bottom, 0px)); }
+  #dock { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  #hud { bottom: calc(2.8cqh + env(safe-area-inset-bottom, 0px)); }
+}
+
+#stage.immersive:not(.ui) { cursor: none; }
+#stage:not(.ui) { cursor: default; }
+
+#controlHint {
+  position: absolute; z-index: 7; left: 50%; bottom: 14cqh; transform: translateX(-50%);
+  padding: 10px 16px; border-radius: 999px; background: rgba(0,0,0,.72);
+  border: 1px solid rgba(255,255,255,.18); font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity .35s ease; white-space: nowrap;
+  backdrop-filter: blur(12px);
+}
+#controlHint.show { opacity: 1; }
+@media (max-width: 720px) {
+  #controlHint { font-size: 12px; bottom: 18cqh; white-space: normal; text-align: center; max-width: 86%; }
+}
