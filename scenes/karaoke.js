@@ -555,12 +555,14 @@ export function drawReferenceLyrics(ctx, w, h, frame, p) {
   ctx.moveTo(w-pad-cut,h-pad); ctx.lineTo(w-pad,h-pad); ctx.lineTo(w-pad,h-pad-cut);
   ctx.stroke(); ctx.restore();
 
-  ctx.save();
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "600 " + Math.max(10, h * 0.014) + "px " + SANS;
-  ctx.fillStyle = p.gold + "b0";
-  ctx.fillText((String(frame.songTitle || "") + "  /  " + String(frame.artist || "")).toUpperCase(), w * .5, h * .105, w * .8);
-  ctx.restore();
+  if (!frame.preserveBackground) {
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "600 " + Math.max(10, h * 0.014) + "px " + SANS;
+    ctx.fillStyle = p.gold + "b0";
+    ctx.fillText((String(frame.songTitle || "") + "  /  " + String(frame.artist || "")).toUpperCase(), w * .5, h * .105, w * .8);
+    ctx.restore();
+  }
 
   const family = '600 ' + Math.max(24, Math.min(h * .066, w * .072, 78)) + 'px ' + SANS;
   const size = Math.max(24, Math.min(h * .066, w * .072, 78));
