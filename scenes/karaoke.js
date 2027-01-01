@@ -67,7 +67,13 @@ function paletteFor(accent, theme) {
       bg: "#10070d", mid: "#39131f", ink: "#08070a",
       accent: "#b52d50", glow: "#e34b6b", gold: "#d8ad79", pale: "#f5e9df", cool: "#6c263c",
     };
+  }\n  if (theme === "wasp") {
+    return {
+      bg: "#171b16", mid: "#393322", ink: "#100f0d",
+      accent: "#f05a19", glow: "#ff7b22", gold: "#f0d69b", pale: "#fff0c8", cool: "#6b3925",
+    };
   }
+
   return {
     bg: "#090a0e", mid: "#18151c", ink: "#07080b",
     accent: hex(accent), glow: hex(accent.map(value => Math.min(255, value * 1.12))),
@@ -237,7 +243,87 @@ function drawScars(ctx, w, h, t, p) {
   ctx.restore();
 }
 
-function drawHeader(ctx, w, h, frame, p) {
+
+const WASP_CUES = {
+  flare: ["fire", "burn", "flame", "light", "heat", "glow"],
+  rise: ["rise", "high", "fly", "break", "free", "run"],
+  identity: ["somebody", "name", "know", "see", "dream", "want"],
+};
+
+export function classifyWaspCue(value) {
+  const tokens = String(value || "").toLowerCase()
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9\\s]/g, " ").split(/\\s+/).filter(Boolean);
+  for (const cue of ["flare", "rise", "identity"]) {
+    if (WASP_CUES[cue].some(word => tokens.includes(word))) return cue;
+  }
+  return "flare";
+}
+
+function drawWaspPoster(ctx, w, h, t, p, cue) {
+  // Olive-black printed stock, burnt orange glow, and a warm paper edge.
+  const edge = ctx.createLinearGradient(0, 0, w, h);
+  edge.addColorStop(0, "#c6a56b"); edge.addColorStop(0.08, "#353426");
+  edge.addColorStop(0.9, "#27231d"); edge.addColorStop(1, "#b78b54");
+  ctx.fillStyle = edge; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#171b16"; ctx.fillRect(w * 0.025, h * 0.012, w * 0.95, h * 0.976);
+
+  const cx = w * 0.69, cy = h * 0.34;
+  const pulse = 1 + Math.sin(t * 2.2) * 0.045;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.48 * pulse);
+  glow.addColorStop(0, "rgba(255,82,8,.64)");
+  glow.addColorStop(0.28, "rgba(235,72,12,.28)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+
+  // Fan of fine rays converges at the flare.
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(t * 0.18) * 0.025);
+  ctx.strokeStyle = "#f5d58f"; ctx.globalAlpha = 0.82; ctx.lineWidth = Math.max(1, w * 0.002);
+  for (let i = 0; i < 11; i++) {
+    const a = -1.16 + i * 0.232;
+    const length = Math.min(w, h) * (0.28 + 0.045 * Math.sin(t * 0.7 + i));
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * length, Math.sin(a) * length); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Abstract flame-hand gesture: three flowing, tapered orange strokes.
+  ctx.save(); ctx.globalCompositeOperation = "screen";
+  const flicker = Math.sin(t * 4.1) * Math.min(w, h) * 0.009;
+  for (let i = 0; i < 3; i++) {
+    const offset = i * Math.min(w, h) * 0.035;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.29 + offset, cy + h * 0.16);
+    ctx.bezierCurveTo(cx - w * 0.17 + flicker, cy - h * 0.02 - offset, cx - w * 0.11, cy - h * 0.12, cx - w * 0.02, cy - h * 0.20 + offset);
+    ctx.bezierCurveTo(cx - w * 0.10, cy - h * 0.04, cx - w * 0.16, cy + h * 0.02, cx - w * 0.06, cy + h * 0.05);
+    ctx.bezierCurveTo(cx + w * 0.02, cy + h * 0.07, cx + w * 0.04, cy - h * 0.04, cx + w * 0.11, cy - h * 0.02);
+    ctx.strokeStyle = i === 1 ? "#ffd36c" : "#f04b0b";
+    ctx.lineWidth = Math.max(3, Math.min(w, h) * (0.014 - i * 0.002));
+    ctx.lineCap = "round"; ctx.shadowColor = "#ff4b08"; ctx.shadowBlur = 20;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Second reference: expressive cream editorial type, magenta ink bloom.
+  ctx.save(); ctx.globalAlpha = cue === "identity" ? 0.22 : 0.12;
+  ctx.fillStyle = "#a91e4d";
+  ctx.beginPath();
+  ctx.ellipse(w * 0.34, h * 0.76, w * 0.31, h * 0.16, -0.35 + Math.sin(t * 0.15) * 0.025, 0, Math.PI * 2);
+  ctx.fill(); ctx.restore();
+
+  // Analog grain and worn paper flecks.
+  ctx.save();
+  for (let i = 0; i < 260; i++) {
+    const x = w * 0.03 + hash(i * 2.7) * w * 0.94;
+    const y = h * 0.02 + hash(i * 8.3 + 5) * h * 0.96;
+    ctx.fillStyle = i % 3 ? "rgba(244,219,163,.055)" : "rgba(0,0,0,.12)";
+    ctx.fillRect(x, y, 1.2, 1.2);
+  }
+  ctx.strokeStyle = "#f0d69b99"; ctx.lineWidth = Math.max(1, w * 0.0014);
+  ctx.strokeRect(w * 0.035, h * 0.022, w * 0.93, h * 0.956);
+  ctx.restore();
+}
+\nfunction drawHeader(ctx, w, h, frame, p) {
   const artist = String(frame.artist || "").toUpperCase(), title = String(frame.songTitle || "").toUpperCase();
   ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = p.gold + "dc"; ctx.font = '600 ' + Math.max(9, h * 0.017) + 'px ' + SANS;
@@ -289,6 +375,41 @@ function drawCurrentRow(ctx, row, canvasWidth, y, size, gap, activeIndex, progre
   ctx.globalAlpha = 1;
 }
 
+function drawWaspLyrics(ctx, w, h, frame, p) {
+  const words = Array.isArray(frame.words) ? frame.words.filter(word => String(word?.text ?? "").length) : [];
+  if (!words.length) return;
+  const maxWidth = w * 0.86;
+  const size = Math.max(16, Math.min(h * 0.052, w * 0.052, 62));
+  const layout = currentLayout(ctx, words, maxWidth, size);
+  const lineGap = layout.size * 1.2;
+  const currentHeight = layout.size + (layout.rows.length - 1) * lineGap;
+  const next = String(frame.nextLine || "").trim();
+  const previewSize = Math.max(12, Math.min(23, layout.size * 0.46));
+  const blockHeight = currentHeight + (next ? previewSize * 1.55 : 0);
+  const top = h * 0.73 - blockHeight * 0.5;
+
+  layout.rows.forEach((row, index) => {
+    drawCurrentRow(ctx, row, w, top + layout.size * 0.5 + index * lineGap,
+      layout.size, layout.gap, Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1,
+      Number(frame.wordProgress) || 0, p.glow, p.pale);
+  });
+  if (next) drawPreview(ctx, next, w * 0.5, top + currentHeight + previewSize * 0.9,
+    maxWidth, previewSize, p.pale);
+
+  // Album-title typography stays large, but lyrics always remain the readable foreground.
+  ctx.save();
+  ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  ctx.globalAlpha = 0.12; ctx.fillStyle = p.pale;
+  ctx.font = 'italic 700 ' + Math.min(h * 0.12, w * 0.14, 150) + 'px Georgia, serif';
+  ctx.fillText("SOMEBODY", w * 0.045, h * 0.91, w * 0.9);
+  ctx.restore();
+
+  ctx.save(); ctx.fillStyle = p.gold + "70"; ctx.fillRect(w * 0.12, h * 0.95, w * 0.76, 1.5);
+  ctx.fillStyle = p.glow; ctx.shadowColor = p.glow; ctx.shadowBlur = 8;
+  ctx.fillRect(w * 0.12, h * 0.95, w * 0.76 * clamp(frame.progress || 0), 1.5);
+  ctx.restore();
+}
+
 function drawPreview(ctx, text, x, y, maxWidth, size, color) {
   const value = String(text || "").trim();
   if (!value) return;
@@ -308,9 +429,16 @@ export default {
   init() {},
 
   draw(ctx, width, height, frame) {
-    const theme = frame.visualTheme === "zeher" ? "zeher" : "ambient";
+    const theme = frame.visualTheme === "zeher" ? "zeher" : frame.visualTheme === "wasp" ? "wasp" : "ambient";
     const accent = accentRgb(frame.accent), palette = paletteFor(accent, theme);
     const t = Number(frame.t) || 0;
+    if (theme === "wasp") {
+      const waspCue = classifyWaspCue(frame.sourceLineText || frame.lineText);
+      drawWaspPoster(ctx, width, height, t, palette, waspCue);
+      drawHeader(ctx, width, height, frame, palette);
+      drawWaspLyrics(ctx, width, height, frame, palette);
+      return;
+    }
     drawAtmosphere(ctx, width, height, t, palette, accent);
 
     const cue = theme === "zeher" ? classifyZeherCue(frame.sourceLineText || frame.lineText) : "ambient";
