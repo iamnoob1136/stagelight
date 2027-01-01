@@ -19,7 +19,7 @@ export function classifyZeherCue(value) {
   const text = String(value || "").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-  const tokens = text.split(/\\s+/).filter(Boolean);
+  const tokens = text.split(" ").filter(Boolean);
   const hasAny = words => words.some(word => tokens.includes(word));
   // Separation and wound imagery dominate romantic address terms like "jaan".
   if (hasAny(["doori", "door", "bhatakti", "bhatak", "rula", "saanson", "saans", "bhula", "jaaye", "jaana"])) return "distance";
