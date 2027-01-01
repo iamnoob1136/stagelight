@@ -9,7 +9,9 @@ A simple sing-along lyric visualiser. Play a track and follow the words as they 
 - The current lyric is shown clearly, with the next lyric line underneath as a quiet preview.
 - The active word fills from left to right so you can follow where to sing.
 - Long current lines wrap to a maximum of two rows; the screen stays free of extra visual effects and widgets.
-- Each track uses the same renderer. Its accent colour is taken from the song entry.
+- The cinematic treatment is back: soft colour haze, angled light, fine grain, and restrained framing sit behind the words.
+- Zeher also restores the rose, gaze, poison-glass, distance, and scar motifs; they respond to the lyric line. Other songs use a subtle accent-colour halo by default.
+- Each track uses the same renderer. Its accent colour is taken from the song entry, and an optional visual theme enables a track-specific motif.
 
 ## Reuse the scene for another song
 
@@ -23,12 +25,13 @@ No song-specific JavaScript is needed. Add a song entry in `data/songs.json` and
   "videoId": "YOUTUBE_VIDEO_ID",
   "duration": 210,
   "scene": "scenes/karaoke.js",
-  "sceneName": "Karaoke · Minimal",
-  "accent": "#d65c75"
+  "sceneName": "Karaoke · Cinematic",
+  "accent": "#d65c75",
+  "visualTheme": "zeher"
 }
 ```
 
-Change only the song details and `accent`. Search results and pasted YouTube links use this scene automatically.
+For most songs, change only the song details and `accent`. Use `visualTheme: "zeher"` only when you want the Zeher lyric motifs; the default scene is the neutral cinematic halo. Search results and pasted YouTube links use this scene automatically.
 
 ## Synchronisation
 
