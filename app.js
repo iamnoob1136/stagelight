@@ -45,7 +45,7 @@ import { projectLyricLines } from './js/lyric-script.js';
     lines: [], lyricDocument: null, cur: -2, offset: 0,
     demoStart: 0, demoPausedAt: 0, demoPaused: false, duration: 240,
     started: false, style: 'flow', shuffle: false, bass: 0, filter: 'all',
-    accent: [255, 90, 60], refrainLineKeys: new Set(), cinemaMode: 'auto', displayScript: 'original',
+    accent: [255, 90, 60], refrainLineKeys: new Set(), displayScript: 'original',
   };
 
   /* ================================================================== *
@@ -324,7 +324,7 @@ import { projectLyricLines } from './js/lyric-script.js';
         words: L?.words || [], nearLines: near,
         section, refrain: repeated, progress: p, duration: D,
         songTitle: state.song?.title || '', artist: state.song?.artist || '',
-        art: el.art, accent: state.accent, cinemaMode: state.cinemaMode, playing: isPlaying(),
+        art: el.art, accent: state.accent, playing: isPlaying(),
         timingQuality: state.lyricDocument?.timing?.quality || 'none',
       };
       if (state.scene) state.scene.draw(state.ctx, state.cw, state.ch, frame);
@@ -985,15 +985,6 @@ import { projectLyricLines } from './js/lyric-script.js';
     $('#btnStyle').textContent = 'Style: ' + s[0].toUpperCase() + s.slice(1);
     if (save !== false) LS.set('ls_style', s);
   }
-  function cycleStyle() {
-    const modes = ['auto', 'minimal', 'kinetic'];
-    const i = modes.indexOf(state.cinemaMode);
-    state.cinemaMode = modes[(i + 1) % modes.length];
-    LS.set('ls_cinema_mode', state.cinemaMode);
-    $('#btnStyle').textContent = 'Cinema: ' + state.cinemaMode[0].toUpperCase() + state.cinemaMode.slice(1);
-    toast('Cinema mode · ' + state.cinemaMode);
-  }
-
   function toggleShuffle() {
     state.shuffle = !state.shuffle;
     $('#btnShuffle').classList.toggle('on', state.shuffle);
@@ -1063,7 +1054,6 @@ import { projectLyricLines } from './js/lyric-script.js';
     toast('Lyric offset reset');
   };
   $('#btnSync').onclick = tapSync;
-  $('#btnStyle').onclick = cycleStyle;
   $('#btnRatio').onclick = toggleRatio;
   $('#btnShuffle').onclick = toggleShuffle;
   $('#btnFull').onclick = toggleFull;
@@ -1115,7 +1105,6 @@ import { projectLyricLines } from './js/lyric-script.js';
     else if (e.key === 'z' || e.key === 'Z') tapSync();
     else if (e.key === 'f' || e.key === 'F') toggleFull();
     else if (e.key === 't' || e.key === 'T') toggleRatio();
-    else if (e.key === 'y' || e.key === 'Y') cycleStyle();
     else if (e.key === 's' || e.key === 'S') toggleShuffle();
     else if (e.key === 'n' || e.key === 'N') stepSong(1);
     else if (e.key === 'p' || e.key === 'P') stepSong(-1);
@@ -1315,12 +1304,9 @@ import { projectLyricLines } from './js/lyric-script.js';
   if (!LS.get('ls_style_v2', false)) { LS.set('ls_style', 'word'); LS.set('ls_style_v2', true); }
   setStyle(LS.get('ls_style', 'word'), false);
   state.shuffle = !!LS.get('ls_shuffle', false);
-  state.cinemaMode = LS.get('ls_cinema_mode', 'auto');
   state.displayScript = LS.get('stagelight.displayScript.v1', 'original');
   if (!['original', 'hinglish', 'devanagari'].includes(state.displayScript)) state.displayScript = 'original';
   applyLyricScript(state.displayScript, false);
-  if (!['auto','minimal','kinetic'].includes(state.cinemaMode)) state.cinemaMode = 'auto';
-  $('#btnStyle').textContent = 'Cinema: ' + state.cinemaMode[0].toUpperCase() + state.cinemaMode.slice(1);
   $('#btnShuffle').classList.toggle('on', state.shuffle);
   // A saved portrait layout is useful on phones, but should not trap a laptop
   // in a narrow vertical stage. Keep manual ratio switching available after boot.
