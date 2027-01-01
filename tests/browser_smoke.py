@@ -176,6 +176,30 @@ def desktop_smoke(browser, base_url):
     assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Line sync was classified incorrectly."
     assert "GULAAB" in page.title(), "Document title did not update to the active song."
 
+    # Studio edits alternate scripts without changing source words or timestamps.
+    page.locator("#btnSettings").click()
+    page.locator("#lyricScript").select_option("hinglish")
+    page.wait_for_function("() => window.__stage.displayScript === 'hinglish'")
+    page.locator("#btnLyricEditor").wait_for(timeout=5000)
+    page.locator("#btnLyricEditor").click()
+    page.wait_for_selector("#lyricEditor.open")
+    page.locator("#leHinglishText").fill("Pehla")
+    page.locator("#leDevanagariText").fill("पहला")
+    page.locator("#leApply").click()
+    page.wait_for_function(
+        "() => window.__stage.lyricDocument.lines[0].words[0].representations?.hinglish?.text === 'Pehla'"
+    )
+    assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Adding a script changed the source timing quality."
+    page.locator("#lyricScript").select_option("hinglish")
+    page.wait_for_function("() => document.querySelector('#line .w')?.textContent === 'Pehla'")
+    page.locator("#lyricScript").select_option("devanagari")
+    page.wait_for_function("() => document.querySelector('#line .w')?.textContent === 'पहला'")
+    page.locator("#lyricScript").select_option("original")
+    page.wait_for_function("() => document.querySelector('#line .w')?.textContent === 'First'")
+    assert page.evaluate("JSON.parse(localStorage.getItem('ls_lyric_edits_v1') || '{}').gulaab?.lines?.[0]?.words?.[0]?.representations?.devanagari?.text") == "पहला", "Studio alternate script edits were not saved locally."
+    page.locator("#leClose").click()
+    page.locator("#btnCloseSettings").click()
+
     # Exercise play / pause against the mocked provider.
     page.locator("#btnPlay").click()
     page.wait_for_function("() => window.__stagelightMockMedia.state === 2")
