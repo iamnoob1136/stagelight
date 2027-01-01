@@ -5,12 +5,14 @@ import { linesFromRecord } from './js/lyric-timeline.js';
 import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js/lyricsmatch.js';
 import { createPlaybackClock } from './js/playback-clock.js';
 import { createLyricDocument } from './js/lyric-model.js';
+import { projectLyricLines } from './js/lyric-script.js';
 
   const $ = (s) => document.querySelector(s);
   const el = {
     library: $('#library'), stage: $('#stage'), frame: $('#frame'),
     grid: $('#grid'), search: $('#search'), libmsg: $('#libmsg'), count: $('#count'),
     art: $('#art'), canvas: $('#scene'), syncQuality: $('#syncQuality'),
+    lyricScript: $('#lyricScript'), lyricScriptNote: $('#lyricScriptNote'),
     clockDate: $('#clockDate'), clockTime: $('#clockTime'),
     line: $('#line'), nextline: $('#nextline'), status: $('#status'),
     hud: $('#hud'), hudTime: $('#hudTime'), nowplaying: $('#nowplaying'),
@@ -43,7 +45,7 @@ import { createLyricDocument } from './js/lyric-model.js';
     lines: [], lyricDocument: null, cur: -2, offset: 0,
     demoStart: 0, demoPausedAt: 0, demoPaused: false, duration: 240,
     started: false, style: 'flow', shuffle: false, bass: 0, filter: 'all',
-    accent: [255, 90, 60], refrainLineKeys: new Set(), cinemaMode: 'auto',
+    accent: [255, 90, 60], refrainLineKeys: new Set(), cinemaMode: 'auto', displayScript: 'original',
   };
 
   /* ================================================================== *
@@ -736,7 +738,35 @@ import { createLyricDocument } from './js/lyric-model.js';
     else pokeHud();
   }
 
+  function applyLyricScript(script, persist = true) {
+    const allowed = ['original', 'hinglish', 'devanagari'];
+    const next = allowed.includes(script) ? script : 'original';
+    state.displayScript = next;
+    if (state.lyricDocument) {
+      const view = projectLyricLines(state.lyricDocument, next);
+      state.lines = view.lines;
+      if (el.lyricScriptNote) {
+        if (next === 'original') {
+          el.lyricScriptNote.textContent = 'Source lyrics · original text and timing preserved.';
+        } else if (!view.totalWords) {
+          el.lyricScriptNote.textContent = 'No word-level lyrics available for this track.';
+        } else {
+          el.lyricScriptNote.textContent = view.fallbackWords
+            ? view.translatedWords + '/' + view.totalWords + ' words translated · source text shown for the rest.'
+            : 'All ' + view.totalWords + ' words have a ' + (next === 'hinglish' ? 'Hinglish' : 'Devanagari') + ' version.';
+        }
+      }
+    } else if (el.lyricScriptNote) {
+      el.lyricScriptNote.textContent = 'Load a track with lyrics to choose a display script.';
+    }
+    if (el.lyricScript) el.lyricScript.value = next;
+    state.cur = -2;
+    if (persist) LS.set('stagelight.displayScript.v1', next);
+    return state.lines;
+  }
+
   document.querySelectorAll('.navlink').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+  if (el.lyricScript) el.lyricScript.addEventListener('change', () => applyLyricScript(el.lyricScript.value));
   el.search.addEventListener('input', () => {
     const q = el.search.value.trim();
     state.view = 'discover';
@@ -1203,9 +1233,9 @@ import { createLyricDocument } from './js/lyric-model.js';
             duration: lyricDuration,
           });
           state.lyricDocument = lyricDocument;
-          state.lines = lyricDocument.lines;
+          applyLyricScript(state.displayScript, false);
           const repeatCounts = new Map();
-          for (const line of state.lines) {
+          for (const line of state.lyricDocument.lines) {
             const key = String(line.text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
             if (key.length >= 8) repeatCounts.set(key, (repeatCounts.get(key) || 0) + 1);
           }
@@ -1282,6 +1312,9 @@ import { createLyricDocument } from './js/lyric-model.js';
   setStyle(LS.get('ls_style', 'word'), false);
   state.shuffle = !!LS.get('ls_shuffle', false);
   state.cinemaMode = LS.get('ls_cinema_mode', 'auto');
+  state.displayScript = LS.get('stagelight.displayScript.v1', 'original');
+  if (!['original', 'hinglish', 'devanagari'].includes(state.displayScript)) state.displayScript = 'original';
+  applyLyricScript(state.displayScript, false);
   if (!['auto','minimal','kinetic'].includes(state.cinemaMode)) state.cinemaMode = 'auto';
   $('#btnStyle').textContent = 'Cinema: ' + state.cinemaMode[0].toUpperCase() + state.cinemaMode.slice(1);
   $('#btnShuffle').classList.toggle('on', state.shuffle);
@@ -1299,4 +1332,5 @@ import { createLyricDocument } from './js/lyric-model.js';
     }
   });
 
+  window.Stagelight = Object.assign({}, window.Stagelight, { setLyricScript: applyLyricScript });
   window.__stage = state;   // debug hook
