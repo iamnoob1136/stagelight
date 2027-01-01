@@ -1,4 +1,4 @@
-import { drawFlowLyrics, resetFlowLyrics } from "./karaoke.js";
+import { drawReferenceLyrics, resetFlowLyrics } from "./karaoke.js";
 // Original, lyric-aware motion-design scene for Praagya's "Zeher".
 // All displayed lyrics and their timing come from Stagelight's live lyric document.
 // This file contains visual cues only; it does not embed or rewrite the song lyrics.
@@ -447,77 +447,28 @@ function drawTopline(ctx, w, h, p, cue, s, power) {
 }
 
 export default {
-  name: "ZEHER · Poison Bloom",
+  name: "ZEHER · Lyric Cinema",
   init() {
-    particles = [];
     resetFlowLyrics();
     lastLine = -99;
     lastWord = -99;
     lastCue = "verse";
     cueChangedAt = 0;
   },
-  draw(ctx, w, h, s) {
-    const t = Number(s.t) || 0;
-    const bass = clamp(Number(s.bass) || 0);
-    const look = ["auto", "crimson", "gold", "moonlight"].includes(s.zeherLook) ? s.zeherLook : "auto";
-    const intensity = clamp((Number(s.zeherIntensity) || 78) / 100, 0.35, 1.35);
-    const cue = classifyZeherCue(s.sourceLineText || s.lineText);
-    const p = paletteFor(look, cue);
-    const lineChanged = s.lineIndex !== lastLine;
-    const wordChanged = s.wordIndex !== lastWord;
-
+  draw(ctx, w, h, frame) {
+    const t = Number(frame.t) || 0;
+    const look = ["auto", "crimson", "gold", "moonlight"].includes(frame.zeherLook) ? frame.zeherLook : "auto";
+    const cue = classifyZeherCue(frame.sourceLineText || frame.lineText);
+    const palette = paletteFor(look, cue);
     if (cue !== lastCue) {
       cueChangedAt = t;
       lastCue = cue;
     }
-    if (lineChanged) {
-      lastLine = s.lineIndex;
-      if (s.lineIndex >= 0) addBurst(0.5, 0.56, t, Math.round(12 * intensity), p.gold);
+    if (frame.lineIndex !== lastLine) {
+      lastLine = frame.lineIndex;
+      lastWord = -99;
     }
-    if (wordChanged && s.wordIndex >= 0) {
-      lastWord = s.wordIndex;
-      addBurst(0.5 + (hash(s.wordIndex + s.lineIndex * 7) - 0.5) * 0.28, 0.62, t, Math.round(8 * intensity), p.glow);
-    }
-
-    const pulse = clamp(Math.max(bass * 1.45, wordChanged ? 0.9 : 0));
-    const phase = clamp((t - cueChangedAt) / 1.05);
-    const progress = clamp(Number(s.wordProgress) || 0);
-    const camera = 1 + Math.sin(t * 0.19) * 0.003 + pulse * 0.004 * intensity;
-
-    ctx.save();
-    ctx.translate(w * 0.5, h * 0.5);
-    ctx.scale(camera, camera);
-    ctx.translate(-w * 0.5, -h * 0.5);
-    drawAtmosphere(ctx, w, h, t, p, intensity, bass);
-
-    if (cue === "gaze") drawGaze(ctx, w, h, t, p, intensity, phase);
-    else if (cue === "rose") drawRose(ctx, w, h, t, p, intensity, phase);
-    else if (cue === "poison") drawGoblet(ctx, w, h, t, p, intensity, progress);
-    else if (cue === "distance") drawDistance(ctx, w, h, t, p, intensity, phase);
-    else if (cue === "scars") drawScars(ctx, w, h, t, p, intensity, phase);
-    else drawRose(ctx, w, h, t, p, intensity * 0.4, phase);
-
-    // A thin light-sweep acts as a restrained edit point, not a fake beat grid.
-    const sweepX = w * (fract(t * 0.025 + phase * 0.08));
-    const sweep = ctx.createLinearGradient(sweepX - w * 0.06, 0, sweepX + w * 0.06, h);
-    sweep.addColorStop(0, "rgba(255,255,255,0)");
-    sweep.addColorStop(0.5, p.pale + "12");
-    sweep.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = sweep;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-
-    drawWordParticles(ctx, w, h, t, p, intensity);
-    drawTopline(ctx, w, h, p, cue, s, intensity);
-    drawFlowLyrics(ctx, w, h, s, p);
-
-    // A fine progress thread: actual media time drives this, not guessed beats.
-    ctx.save();
-    ctx.fillStyle = p.gold + "55";
-    ctx.fillRect(w * 0.12, h * 0.94, w * 0.76, 1.5);
-    ctx.fillStyle = p.glow;
-    ctx.shadowColor = p.glow; ctx.shadowBlur = 9 * intensity;
-    ctx.fillRect(w * 0.12, h * 0.94, w * 0.76 * clamp(s.progress || 0), 1.5);
-    ctx.restore();
+    if (frame.wordIndex !== lastWord) lastWord = frame.wordIndex;
+    drawReferenceLyrics(ctx, w, h, frame, palette);
   },
 };
