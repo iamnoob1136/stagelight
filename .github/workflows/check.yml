@@ -29,6 +29,7 @@ jobs:
           node --check tests/lyricsmatch.test.mjs
           node --check tests/lyric-model.test.mjs
           node --check tests/lyric-script.test.mjs
+          node --check tests/zeher-scene.test.mjs
           node --check tests/lyric-timeline.test.mjs
           node --check tests/playback-clock.test.mjs
       - name: Test LRCLIB word-timing parser
@@ -39,6 +40,8 @@ jobs:
         run: node tests/lyric-model.test.mjs
       - name: Test lyric script projection
         run: node tests/lyric-script.test.mjs
+      - name: Test Zeher lyric-aware cue mapping
+        run: node tests/zeher-scene.test.mjs
       - name: Test lyric timeline timing integrity
         run: node tests/lyric-timeline.test.mjs
       - name: Test shared playback clock
