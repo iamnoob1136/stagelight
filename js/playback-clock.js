@@ -36,10 +36,12 @@ export function createPlaybackClock(getContext, { monotonicNow = () => performan
   function duration() {
     const state = context();
     if (state.mode === "yt" && state.yt && state.ytReady) {
-      return Math.max(0, safeRead(() => state.yt.getDuration(), Number(state.duration) || 0));
+      const actual = safeRead(() => state.yt.getDuration());
+      return Math.max(0, actual > 0 ? actual : (Number(state.duration) || 0));
     }
     if (state.mode === "local" && state.audio) {
-      return Math.max(0, safeRead(() => state.audio.duration, Number(state.duration) || 0));
+      const actual = safeRead(() => state.audio.duration);
+      return Math.max(0, actual > 0 ? actual : (Number(state.duration) || 0));
     }
     if (state.mode === "demo") return Math.max(0, Number(state.duration) || 240);
     return Math.max(0, Number(state.duration) || 0);
