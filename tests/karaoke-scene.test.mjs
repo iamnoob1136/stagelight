@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { wrapWords, classifyZeherCue, classifyWaspCue, flowEase, lyricWordMotion } from "../scenes/karaoke.js";
+import { wrapWords, classifyZeherCue, classifyWaspCue, flowEase, lyricWordMotion, drawReferenceLyrics } from "../scenes/karaoke.js";
 import { classifyZeherCue as classifyDedicatedZeherCue } from "../scenes/zeher.js";
 
 const words = ["When", "you", "sing", "along", "the", "words", "should", "stay", "clear"]
@@ -41,3 +41,6 @@ assert.ok(enteringWord.opacity < settledWord.opacity, "A new word should ease in
 assert.ok(enteringWord.lift > settledWord.lift, "A new word should settle vertically.");
 assert.equal(settledWord.scale, 1);
 console.log("Fluid lyric motion tests passed.");
+
+assert.equal(typeof drawReferenceLyrics, "function", "Reference-style lyric renderer must be available to custom scenes.");
+console.log("Reference-style full-screen lyric renderer export passed.");
