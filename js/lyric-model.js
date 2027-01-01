@@ -101,8 +101,9 @@ export function classifyLyricTiming(lines) {
 
   let quality = TIMING_QUALITY.ESTIMATED;
   if (totalWords > 0 && timedWords === totalWords) quality = TIMING_QUALITY.WORD;
+  else if (timedWords > 0) quality = TIMING_QUALITY.PARTIAL;
   else if (timedLines === totalLines) quality = TIMING_QUALITY.LINE;
-  else if (timedLines > 0 || timedWords > 0) quality = TIMING_QUALITY.PARTIAL;
+  else if (timedLines > 0) quality = TIMING_QUALITY.PARTIAL;
 
   return { quality, totalLines, timedLines, totalWords, timedWords };
 }
