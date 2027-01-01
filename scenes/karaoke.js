@@ -30,12 +30,18 @@ export function wrapWords(words, maxWidth, measureText, gap = 0) {
   return rows.filter(row => row.length);
 }
 
-function accentColor(value) {
+function accentRgb(value) {
   if (Array.isArray(value) && value.length >= 3) {
-    return `rgb(${value.slice(0, 3).map(n => clamp(Number(n) || 0, 0, 255)).join(",")})`;
+    return value.slice(0, 3).map(n => clamp(Number(n) || 0, 0, 255));
   }
-  if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) return value;
-  return "#e8a0a9";
+  if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) {
+    return [1, 3, 5].map(offset => parseInt(value.slice(offset, offset + 2), 16));
+  }
+  return [232, 160, 169];
+}
+
+function accentColor(value) {
+  return `rgb(${accentRgb(value).join(",")})`;
 }
 
 function rowWidth(ctx, row, gap) {
@@ -70,14 +76,13 @@ function currentLayout(ctx, words, maxWidth, preferredSize) {
   return { rows, size, gap };
 }
 
-function drawCurrentRow(ctx, row, y, size, gap, activeIndex, progress, accent, pale) {
+function drawCurrentRow(ctx, row, canvasWidth, y, size, gap, activeIndex, progress, accent, pale) {
   ctx.font = FONT.replace("40px", size + "px");
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
 
   const width = rowWidth(ctx, row, gap);
-  let x = (ctx.canvas.clientWidth || ctx.canvas.width) * 0.5 - width * 0.5;
-  // The renderer uses CSS pixel coordinates, matching the app's canvas transform.
+  let x = canvasWidth * 0.5 - width * 0.5;
   for (const item of row) {
     const wordWidth = ctx.measureText(item.text).width;
     if (item.index < activeIndex) {
@@ -144,8 +149,7 @@ export default {
 
     // One restrained halo keeps the text separate from the background.
     const glow = ctx.createRadialGradient(width * 0.5, height * 0.53, 0, width * 0.5, height * 0.53, Math.max(width, height) * 0.62);
-    const match = /^rgb\\((\\d+),(\\d+),(\\d+)\\)$/.exec(accent);
-    const rgb = match ? match.slice(1).map(Number) : [232, 160, 169];
+    const rgb = accentRgb(frame.accent);
     glow.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.15)`);
     glow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = glow;
@@ -168,7 +172,7 @@ export default {
     layout.rows.forEach((row, index) => {
       const y = top + layout.size * 0.5 + index * lineGap;
       drawCurrentRow(
-        ctx, row, y, layout.size, layout.gap,
+        ctx, row, width, y, layout.size, layout.gap,
         Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1,
         Number(frame.wordProgress) || 0, accent, pale
       );
