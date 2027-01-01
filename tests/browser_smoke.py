@@ -1,0 +1,231 @@
+import json
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from functools import partial
+
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE_LYRICS = {
+    "id": 987654,
+    "trackName": "GULAAB",
+    "artistName": "AMR8, Praagya",
+    "duration": 229,
+    "plainLyrics": "First smoke lyric line\nSecond smoke lyric line",
+    "syncedLyrics": "[00:00.50]First smoke lyric line\n[00:04.00]Second smoke lyric line",
+    "lyricsfile": None,
+    "hasWordSync": False,
+}
+MOCK_YOUTUBE_API = r"""
+(() => {
+  const media = window.__stagelightMockMedia = {
+    time: 1.0,
+    duration: 229,
+    state: 2,
+    videoId: null
+  };
+  class MockPlayer {
+    constructor(host, options) {
+      this.host = host;
+      this.options = options;
+      media.videoId = options.videoId;
+      window.__stagelightMockPlayer = this;
+      setTimeout(() => {
+        if (options.events && options.events.onReady) options.events.onReady({ target: this });
+      }, 30);
+    }
+    getCurrentTime() { return media.time; }
+    getDuration() { return media.duration; }
+    getPlayerState() { return media.state; }
+    playVideo() { media.state = 1; }
+    pauseVideo() { media.state = 2; }
+    seekTo(time) { media.time = Number(time) || 0; }
+    destroy() {}
+  }
+  window.YT = { Player: MockPlayer };
+  if (typeof window.onYouTubeIframeAPIReady === "function") {
+    window.onYouTubeIframeAPIReady();
+  }
+})();
+"""
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+
+def start_server():
+    handler = partial(QuietHandler, directory=str(ROOT))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, f"http://127.0.0.1:{server.server_port}/"
+
+
+def install_routes(page):
+    def youtube(route):
+        route.fulfill(
+            status=200,
+            content_type="application/javascript",
+            body=MOCK_YOUTUBE_API,
+        )
+
+    def lrclib(route):
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps([BASE_LYRICS]),
+            headers={"access-control-allow-origin": "*"},
+        )
+
+    # The production app still executes its own YouTube and lyric integration
+    # code; only external providers are deterministic test doubles.
+    page.route("https://www.youtube.com/iframe_api", youtube)
+    page.route("https://lrclib.net/api/get?**", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps(BASE_LYRICS),
+        headers={"access-control-allow-origin": "*"},
+    ))
+    page.route("https://lrclib.net/api/search?**", lrclib)
+    page.route("https://i.ytimg.com/**", lambda route: route.abort())
+
+
+def wait_for_player(page):
+    page.wait_for_function(
+        """() => window.__stage
+          && window.__stage.ytReady
+          && window.__stage.started
+          && window.__stage.scene
+          && window.__stage.lyricDocument
+          && window.__stage.lines.length > 0""",
+        timeout=15000,
+    )
+
+
+def desktop_smoke(browser, base_url):
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    install_routes(page)
+
+    response = page.goto(base_url, wait_until="domcontentloaded")
+    assert response and response.status == 200, "The library page did not load."
+    page.wait_for_selector('.card[aria-label*="GULAAB"]', timeout=10000)
+
+    # Save / library flow.
+    card = page.locator('.card').filter(has_text="GULAAB").first
+    card.locator(".save-toggle").click()
+    page.locator("#navLibrary").click()
+    assert page.locator('.card').filter(has_text="GULAAB").count() == 1, "Saved song was not shown in Your library."
+    page.locator("#navDiscover").click()
+
+    # Launch the real Player with a deterministic mocked YouTube API.
+    page.locator('.card').filter(has_text="GULAAB").first.locator(".play").click()
+    wait_for_player(page)
+    page.wait_for_function(
+        "() => document.querySelector('#syncQuality')?.dataset.quality === 'line'",
+        timeout=10000,
+    )
+    page.wait_for_function(
+        "() => document.querySelector('#line')?.innerText.includes('First smoke lyric line')",
+        timeout=10000,
+    )
+
+    assert page.locator("#stage").is_visible(), "Player stage did not open."
+    assert page.locator("#scene").evaluate("(canvas) => canvas.classList.contains('on')"), "Cinematic canvas did not activate."
+    scene_info = page.locator("#scene").evaluate("""canvas => {
+      const ctx = canvas.getContext('2d');
+      const sample = ctx.getImageData(
+        Math.floor(canvas.width * 0.5),
+        Math.floor(canvas.height * 0.5),
+        1, 1
+      ).data;
+      return { width: canvas.width, height: canvas.height, sample: [...sample] };
+    }""")
+    assert scene_info["width"] > 0 and scene_info["height"] > 0, "Canvas has no render size."
+    assert any(scene_info["sample"]), "Canvas centre is fully transparent; no scene frame was rendered."
+    assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Line sync was classified incorrectly."
+    assert "GULAAB" in page.title(), "Document title did not update to the active song."
+
+    # Exercise play / pause against the mocked provider.
+    page.locator("#btnPlay").click()
+    page.wait_for_function("() => window.__stagelightMockMedia.state === 2")
+    page.locator("#btnPlay").click()
+    page.wait_for_function("() => window.__stagelightMockMedia.state === 1")
+
+    # Progress scrubbing must call the provider's seek method.
+    progress = page.locator("#progress")
+    bounds = progress.bounding_box()
+    assert bounds and bounds["width"] > 10, "Progress bar is not available for seeking."
+    page.mouse.click(bounds["x"] + bounds["width"] * 0.65, bounds["y"] + max(1, bounds["height"] / 2))
+    page.wait_for_function("() => window.__stagelightMockMedia.time > 100")
+    seek_time = page.evaluate("window.__stagelightMockMedia.time")
+    assert 140 < seek_time < 160, f"Seek target was unexpected: {seek_time}"
+
+    # 16:9 / 9:16 switching and return-to-library.
+    page.locator("#btnRatio").click()
+    assert page.locator("#stage").evaluate("(node) => node.classList.contains('ratio-916')"), "9:16 ratio did not activate."
+    page.locator("#btnRatio").click()
+    assert page.locator("#stage").evaluate("(node) => node.classList.contains('ratio-16')"), "16:9 ratio did not restore."
+    page.locator("#btnLibrary").click()
+    assert page.locator("#library").is_visible(), "Back to library did not work."
+    assert page.evaluate("window.__stage.recentSongs.some(song => song.id === 'gulaab')"), "Recently played song was not recorded."
+
+    assert not page_errors, "Uncaught browser errors: " + "; ".join(page_errors)
+    context.close()
+    return {"scene": scene_info, "seek_time": seek_time, "page_errors": page_errors}
+
+
+def mobile_smoke(browser, base_url):
+    context = browser.new_context(
+        viewport={"width": 390, "height": 844},
+        device_scale_factor=2,
+        is_mobile=True,
+        has_touch=True,
+    )
+    page = context.new_page()
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    install_routes(page)
+    response = page.goto(base_url, wait_until="domcontentloaded")
+    assert response and response.status == 200, "Mobile library page did not load."
+    page.wait_for_selector('.card[aria-label*="GULAAB"]', timeout=10000)
+    page.locator('.card').filter(has_text="GULAAB").first.locator(".play").click()
+    wait_for_player(page)
+
+    dimensions = page.evaluate("""() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+      frame: document.querySelector('#frame').getBoundingClientRect().width,
+      canvasWidth: document.querySelector('#scene').width,
+      canvasHeight: document.querySelector('#scene').height
+    })""")
+    assert dimensions["frame"] > 0 and dimensions["canvasWidth"] > 0 and dimensions["canvasHeight"] > 0, "Mobile canvas did not initialise."
+    assert dimensions["document"] <= dimensions["viewport"] + 1, f"Horizontal overflow on mobile: {dimensions}"
+    assert not page_errors, "Mobile browser errors: " + "; ".join(page_errors)
+    context.close()
+    return {"dimensions": dimensions, "page_errors": page_errors}
+
+
+def main():
+    server, base_url = start_server()
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+            desktop = desktop_smoke(browser, base_url)
+            mobile = mobile_smoke(browser, base_url)
+            browser.close()
+        print("Browser smoke tests passed.")
+        print(json.dumps({"desktop": desktop, "mobile": mobile}, indent=2))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
