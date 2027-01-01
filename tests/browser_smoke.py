@@ -147,7 +147,7 @@ def desktop_smoke(browser, base_url):
     # Launch the real Player with a deterministic mocked YouTube API.
     page.locator('.card').filter(has_text="GULAAB").first.locator(".play").click()
     wait_for_player(page)
-    page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Minimal' && window.__stage.scene.minimal === true")
+    page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Cinematic' && window.__stage.scene.minimal === true")
     page.wait_for_function(
         "() => document.querySelector('#syncQuality')?.dataset.quality === 'line'",
         timeout=10000,
@@ -252,7 +252,7 @@ def desktop_smoke(browser, base_url):
     assert zeher_card.count() == 1, "Zeher was not added to Discover."
     zeher_card.locator(".play").click()
     wait_for_player(page)
-    page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Minimal' && window.__stage.scene.minimal === true")
+    page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Cinematic' && window.__stage.scene.minimal === true")
     assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Zeher line timing fixture was not loaded."
     assert page.evaluate("window.__stage.lines[1]?.text === 'A second synthetic test line'"), "The next lyric line was not retained for the sing-along preview."
     assert page.locator("#zeherControls").count() == 0, "Song-specific controls should not clutter the shared player.";
