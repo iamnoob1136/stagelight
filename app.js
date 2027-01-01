@@ -1139,6 +1139,26 @@ import { projectLyricLines } from './js/lyric-script.js';
 
   async function openSong(song, opts = {}) {
     const preview = !!opts.preview;
+    // Saved/recent entries can predate a curated scene or come from a search result.
+    // Rehydrate curated metadata by video ID before choosing the renderer.
+    const catalogSong = state.starterSongs.find((item) =>
+      (song?.id && item.id === song.id) ||
+      (song?.videoId && item.videoId === song.videoId)
+    );
+    if (catalogSong) {
+      song = {
+        ...song,
+        ...catalogSong,
+        // Keep the selected entry's user-facing title/artist if it was edited,
+        // but never lose the catalogue's scene configuration.
+        title: song.title || catalogSong.title,
+        artist: song.artist || catalogSong.artist,
+        scene: catalogSong.scene || song.scene,
+        sceneName: catalogSong.sceneName || song.sceneName,
+        visualTheme: catalogSong.visualTheme || song.visualTheme,
+        accent: catalogSong.accent || song.accent,
+      };
+    }
     const token = ++loadToken;
 
     // stop whatever was playing
