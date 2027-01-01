@@ -66,10 +66,22 @@
         time: L.time,
         end: L.end,
         text: L.text,
+        originalText: L.originalText || L.text,
+        displayText: L.displayText || L.text,
+        representations: L.representations ? JSON.parse(JSON.stringify(L.representations)) : undefined,
+        hasStart: L.hasStart === true,
+        hasEnd: L.hasEnd === true,
         estimated: !!L.estimated,
         words: (L.words || []).map((w) => ({
           t: w.t,
+          end: w.end,
           text: w.text,
+          originalText: w.originalText || w.text,
+          displayText: w.displayText || w.text,
+          representations: w.representations ? JSON.parse(JSON.stringify(w.representations)) : undefined,
+          hasStart: w.hasStart === true,
+          hasEnd: w.hasEnd === true,
+          estimated: !!w.estimated,
           style: Object.assign({}, STYLE_DEFAULT, w.style || {}),
         })),
       })),
@@ -214,14 +226,22 @@
       const w = currentWord();
       if (!w) return;
       w.text = el.wordText.value;
+      w.originalText = w.text;
+      w.displayText = w.text;
       const L = draft.lines[selected.line];
-      if (L) L.text = L.words.map((x) => x.text).join(' ');
+      if (L) {
+        L.text = L.words.map((x) => x.text).join(' ');
+        L.originalText = L.text;
+        L.displayText = L.text;
+      }
       renderLines(); renderPreview();
     });
     el.wordTime.addEventListener('change', () => {
       const w = currentWord();
       if (!w) return;
       w.t = parseTime(el.wordTime.value);
+      w.hasStart = true;
+      w.estimated = false;
       renderLines();
     });
     el.weight.addEventListener('change', () => {
@@ -313,13 +333,20 @@
     el.lines.querySelectorAll('[data-line-time]').forEach((inp) => {
       inp.addEventListener('change', () => {
         const i = +inp.dataset.lineTime;
-        if (draft.lines[i]) draft.lines[i].time = parseTime(inp.value);
+        if (draft.lines[i]) {
+          draft.lines[i].time = parseTime(inp.value);
+          draft.lines[i].hasStart = true;
+          draft.lines[i].estimated = false;
+        }
       });
     });
     el.lines.querySelectorAll('[data-line-end]').forEach((inp) => {
       inp.addEventListener('change', () => {
         const i = +inp.dataset.lineEnd;
-        if (draft.lines[i]) draft.lines[i].end = parseTime(inp.value);
+        if (draft.lines[i]) {
+          draft.lines[i].end = parseTime(inp.value);
+          draft.lines[i].hasEnd = true;
+        }
       });
     });
     el.lines.querySelectorAll('[data-add-word]').forEach((btn) => {
@@ -328,7 +355,7 @@
         const L = draft.lines[i];
         if (!L) return;
         const last = L.words[L.words.length - 1];
-        L.words.push({ t: last ? last.t + 0.25 : L.time, text: 'word', style: Object.assign({}, STYLE_DEFAULT) });
+        L.words.push({ t: last ? last.t + 0.25 : L.time, text: 'word', hasStart: true, estimated: false, style: Object.assign({}, STYLE_DEFAULT) });
         selected.line = i;
         selected.word = L.words.length - 1;
         L.text = L.words.map((x) => x.text).join(' ');
@@ -372,9 +399,11 @@
     const t0 = last ? (last.end || last.time + 2) : 0;
     draft.lines.push({
       time: t0, end: t0 + 2, text: 'new line',
+      originalText: 'new line', displayText: 'new line',
+      hasStart: true, hasEnd: true, estimated: false,
       words: [
-        { t: t0, text: 'new', style: Object.assign({}, STYLE_DEFAULT) },
-        { t: t0 + 0.3, text: 'line', style: Object.assign({}, STYLE_DEFAULT) }
+        { t: t0, text: 'new', hasStart: true, estimated: false, style: Object.assign({}, STYLE_DEFAULT) },
+        { t: t0 + 0.3, text: 'line', hasStart: true, estimated: false, style: Object.assign({}, STYLE_DEFAULT) }
       ],
     });
     selected.line = draft.lines.length - 1;
@@ -408,15 +437,47 @@
   function applyToPlayer() {
     const st = stageState();
     if (!st || !draft) { toast('No active session'); return; }
-    st.lines = draft.lines.map((L) => ({
-      time: L.time,
-      end: L.end,
-      text: L.words.map((w) => w.text).join(' '),
-      words: L.words.map((w) => ({
-        t: w.t, text: w.text, style: Object.assign({}, STYLE_DEFAULT, w.style || {}),
-      })),
-      estimated: false,
-    }));
+    st.lines = draft.lines.map((L) => {
+      const text = L.words.map((w) => w.text).join(' ');
+      return {
+        time: L.time,
+        end: L.end,
+        text,
+        originalText: text,
+        displayText: text,
+        hasStart: L.hasStart === true,
+        hasEnd: L.hasEnd === true,
+        words: L.words.map((w) => ({
+          t: w.t, end: w.end, text: w.text,
+          originalText: w.text, displayText: w.text,
+          hasStart: w.hasStart === true,
+          hasEnd: w.hasEnd === true,
+          estimated: w.hasStart !== true,
+          style: Object.assign({}, STYLE_DEFAULT, w.style || {}),
+        })),
+        estimated: L.hasStart !== true,
+      };
+    });
+    if (st.lyricDocument) {
+      st.lyricDocument.lines = st.lines;
+      const totalWords = st.lines.reduce((sum, line) => sum + line.words.length, 0);
+      const timedWords = st.lines.reduce((sum, line) => sum + line.words.filter(word => word.hasStart).length, 0);
+      const timedLines = st.lines.filter(line => line.hasStart).length;
+      const quality = totalWords > 0 && timedWords === totalWords
+        ? 'word'
+        : st.lines.length > 0 && timedLines === st.lines.length
+          ? 'line'
+          : (timedLines > 0 || timedWords > 0) ? 'partial' : st.lines.length ? 'estimated' : 'none';
+      st.lyricDocument.timing = {
+        quality,
+        totalLines: st.lines.length,
+        timedLines,
+        totalWords,
+        timedWords,
+      };
+      st.lyricDocument.source = Object.assign({}, st.lyricDocument.source, { edited: true });
+      if (st.song) st.song.timingQuality = quality;
+    }
     st.cur = -2;
     saveEdits();
     applyLiveWordStyles();
