@@ -327,6 +327,8 @@ import { projectLyricLines } from './js/lyric-script.js';
       }
       const singAlongWords = [...previousWords, ...currentWords, ...followingWords];
       const singAlongActiveIndex = wordIndex >= 0 ? previousWords.length + wordIndex : -1;
+      const singAlongCurrentLineStart = previousWords.length;
+      const singAlongCurrentLineEnd = previousWords.length + currentWords.length;
       const frozen = REDUCED && REDUCED.matches;
       const frame = {
         t: frozen ? 0 : t, dt: frozen ? 0 : dt,
@@ -334,7 +336,7 @@ import { projectLyricLines } from './js/lyric-script.js';
         lineIndex: state.cur, wordIndex, wordProgress,
         lineText: L?.text || '', sourceLineText: state.lyricDocument?.lines[state.cur]?.originalText || L?.originalText || L?.text || '',
         nextLine: state.lines[state.cur + 1]?.text || '',
-        words: L?.words || [], singAlongWords, singAlongActiveIndex, nearLines: near,
+        words: L?.words || [], singAlongWords, singAlongActiveIndex, singAlongCurrentLineStart, singAlongCurrentLineEnd, nearLines: near,
         section, refrain: repeated, progress: p, duration: D,
         songTitle: state.song?.title || '', artist: state.song?.artist || '',
         visualTheme: state.song?.visualTheme || 'ambient',
