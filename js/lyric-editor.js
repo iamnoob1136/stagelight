@@ -9,7 +9,7 @@
   const STYLE_DEFAULT = { color: '', weight: '800', italic: false, scale: 1, glow: false };
   const COLORS = ['', '#ffffff', '#ff5a3c', '#ff3b75', '#ffe0aa', '#9bffd0', '#8e69ff', '#4f85ff', '#ffb347', '#c0c0c8'];
 
-  const el = { root: null, lines: null, preview: null, check: null, wordText: null, wordTime: null, weight: null, scale: null, italic: null, glow: null, swatches: null, songLabel: null };
+  const el = { root: null, lines: null, preview: null, check: null, wordText: null, hinglishText: null, devanagariText: null, wordTime: null, weight: null, scale: null, italic: null, glow: null, swatches: null, songLabel: null };
   let draft = null;
   let selected = { line: 0, word: 0 };
   let checkBusy = false;
@@ -56,7 +56,9 @@
   function cloneLinesFromState() {
     const st = stageState();
     const song = st && st.song;
-    const lines = (st && Array.isArray(st.lines)) ? st.lines : [];
+    const lines = st && st.lyricDocument && Array.isArray(st.lyricDocument.lines)
+      ? st.lyricDocument.lines
+      : (st && Array.isArray(st.lines)) ? st.lines : [];
     return {
       songKey: songKey(song),
       title: song ? song.title : '',
@@ -96,8 +98,11 @@
       if (!draftObj.lines[i]) {
         draftObj.lines[i] = {
           time: SL.time, end: SL.end, text: SL.text,
+          representations: SL.representations ? JSON.parse(JSON.stringify(SL.representations)) : undefined,
           words: (SL.words || []).map((w) => ({
-            t: w.t, text: w.text, style: Object.assign({}, STYLE_DEFAULT, w.style || {}),
+            t: w.t, text: w.text, originalText: w.originalText || w.text,
+            representations: w.representations ? JSON.parse(JSON.stringify(w.representations)) : undefined,
+            style: Object.assign({}, STYLE_DEFAULT, w.style || {}),
           })),
         };
         return;
@@ -106,11 +111,15 @@
       if (typeof SL.time === 'number') L.time = SL.time;
       if (typeof SL.end === 'number') L.end = SL.end;
       if (SL.text) L.text = SL.text;
+      if (SL.representations) L.representations = JSON.parse(JSON.stringify(SL.representations));
       (SL.words || []).forEach((sw, wi) => {
         if (!L.words[wi]) {
-          L.words[wi] = { t: sw.t, text: sw.text, style: Object.assign({}, STYLE_DEFAULT, sw.style || {}) };
+          L.words[wi] = { t: sw.t, text: sw.text, originalText: sw.originalText || sw.text,
+            representations: sw.representations ? JSON.parse(JSON.stringify(sw.representations)) : undefined,
+            style: Object.assign({}, STYLE_DEFAULT, sw.style || {}) };
         } else {
-          if (sw.text != null) L.words[wi].text = sw.text;
+          if (sw.text != null) { L.words[wi].text = sw.text; L.words[wi].originalText = sw.originalText || sw.text; }
+          if (sw.representations) L.words[wi].representations = JSON.parse(JSON.stringify(sw.representations));
           if (typeof sw.t === 'number') L.words[wi].t = sw.t;
           L.words[wi].style = Object.assign({}, STYLE_DEFAULT, L.words[wi].style || {}, sw.style || {});
         }
@@ -147,7 +156,10 @@
           <div class="le-side">
             <div>
               <h3>Selected word</h3>
-              <div class="le-field"><label>Text</label><input id="leWordText" type="text" placeholder="word"></div>
+              <div class="le-field"><label>Original / source text</label><input id="leWordText" type="text" placeholder="source word"></div>
+              <div class="le-field"><label>Hinglish · Latin script</label><input id="leHinglishText" type="text" placeholder="Optional Hinglish word"></div>
+              <div class="le-field"><label>Devanagari</label><input id="leDevanagariText" type="text" placeholder="Optional देवनागरी word"></div>
+              <p class="le-help">Alternate text is saved word-by-word, so the original timing and word order stay aligned.</p>
               <div class="le-row">
                 <div class="le-field"><label>Time (s)</label><input id="leWordTime" type="text" placeholder="12.40"></div>
                 <div class="le-field"><label>Scale</label><input id="leScale" type="number" min="0.5" max="2.5" step="0.05" value="1"></div>
@@ -189,6 +201,8 @@
     el.preview = $('#lePreview', root);
     el.check = $('#leCheckOut', root);
     el.wordText = $('#leWordText', root);
+    el.hinglishText = $('#leHinglishText', root);
+    el.devanagariText = $('#leDevanagariText', root);
     el.wordTime = $('#leWordTime', root);
     el.weight = $('#leWeight', root);
     el.scale = $('#leScale', root);
@@ -228,12 +242,26 @@
       w.text = el.wordText.value;
       w.originalText = w.text;
       w.displayText = w.text;
+      if (!w.representations) w.representations = {};
+      w.representations.original = { text: w.text || null, script: 'source', origin: 'manual', available: !!w.text };
       const L = draft.lines[selected.line];
       if (L) {
         L.text = L.words.map((x) => x.text).join(' ');
         L.originalText = L.text;
         L.displayText = L.text;
       }
+      renderLines(); renderPreview();
+    });
+    el.hinglishText.addEventListener('input', () => {
+      const w = currentWord();
+      if (!w) return;
+      setWordRepresentation(w, 'hinglish', el.hinglishText.value);
+      renderLines(); renderPreview();
+    });
+    el.devanagariText.addEventListener('input', () => {
+      const w = currentWord();
+      if (!w) return;
+      setWordRepresentation(w, 'devanagari', el.devanagariText.value);
       renderLines(); renderPreview();
     });
     el.wordTime.addEventListener('change', () => {
@@ -283,6 +311,31 @@
     });
   }
 
+  function currentDisplayScript() {
+    const selector = document.getElementById('lyricScript');
+    return selector && selector.value || (stageState() && stageState().displayScript) || 'original';
+  }
+
+  function displayWord(word, script) {
+    const source = String(word?.originalText ?? word?.text ?? '');
+    if (script === 'original') return source;
+    const rep = word?.representations?.[script];
+    return rep?.available === true && typeof rep.text === 'string' && rep.text.length
+      ? rep.text : source;
+  }
+
+  function setWordRepresentation(word, script, value) {
+    if (!word) return;
+    if (!word.representations) word.representations = {};
+    const text = String(value || '');
+    word.representations[script] = {
+      text: text || null,
+      script: script === 'hinglish' ? 'latin' : 'devanagari',
+      origin: text ? 'manual' : null,
+      available: !!text,
+    };
+  }
+
   function currentWord() {
     if (!draft) return null;
     const L = draft.lines[selected.line];
@@ -311,7 +364,7 @@
       const words = (L.words || []).map((w, wi) => {
         const sel = li === selected.line && wi === selected.word ? ' selected' : '';
         const st = wordStyleAttr(w.style);
-        return '<span class="le-word' + sel + '" data-l="' + li + '" data-w="' + wi + '" style="' + esc(st) + '">' + esc(w.text || '·') + '</span>';
+        return '<span class="le-word' + sel + '" data-l="' + li + '" data-w="' + wi + '" style="' + esc(st) + '">' + esc(displayWord(w, currentDisplayScript()) || '·') + '</span>';
       }).join('');
       return '<div class="le-line' + (li === selected.line ? ' active' : '') + '" data-line="' + li + '">' +
         '<div class="le-line-meta">' +
@@ -368,7 +421,9 @@
     const w = currentWord();
     if (!w) { el.wordText.value = ''; el.wordTime.value = ''; return; }
     if (!w.style) w.style = Object.assign({}, STYLE_DEFAULT);
-    el.wordText.value = w.text || '';
+    el.wordText.value = w.originalText || w.text || '';
+    el.hinglishText.value = w.representations?.hinglish?.available ? w.representations.hinglish.text : '';
+    el.devanagariText.value = w.representations?.devanagari?.available ? w.representations.devanagari.text : '';
     el.wordTime.value = (Number(w.t) || 0).toFixed(2);
     el.weight.value = w.style.weight || '800';
     el.scale.value = w.style.scale || 1;
@@ -389,7 +444,7 @@
     el.preview.innerHTML = L.words.map((w, wi) => {
       const st = wordStyleAttr(w.style);
       const sel = wi === selected.word ? 'opacity:1' : 'opacity:.45';
-      return '<span class="pw" style="' + esc(st) + ';' + sel + '">' + esc(w.text || '') + '</span>';
+      return '<span class="pw" style="' + esc(st) + ';' + sel + '">' + esc(displayWord(w, currentDisplayScript()) || '') + '</span>';
     }).join(' ');
   }
 
@@ -438,18 +493,20 @@
     const st = stageState();
     if (!st || !draft) { toast('No active session'); return; }
     st.lines = draft.lines.map((L) => {
-      const text = L.words.map((w) => w.text).join(' ');
+      const text = L.words.map((w) => w.originalText || w.text).join(' ');
       return {
         time: L.time,
         end: L.end,
         text,
         originalText: text,
         displayText: text,
+        representations: L.representations ? JSON.parse(JSON.stringify(L.representations)) : undefined,
         hasStart: L.hasStart === true,
         hasEnd: L.hasEnd === true,
         words: L.words.map((w) => ({
-          t: w.t, end: w.end, text: w.text,
-          originalText: w.text, displayText: w.text,
+          t: w.t, end: w.end, text: w.originalText || w.text,
+          originalText: w.originalText || w.text, displayText: w.originalText || w.text,
+          representations: w.representations ? JSON.parse(JSON.stringify(w.representations)) : undefined,
           hasStart: w.hasStart === true,
           hasEnd: w.hasEnd === true,
           estimated: w.hasStart !== true,
@@ -477,6 +534,9 @@
       };
       st.lyricDocument.source = Object.assign({}, st.lyricDocument.source, { edited: true });
       if (st.song) st.song.timingQuality = quality;
+      if (window.Stagelight && typeof window.Stagelight.setLyricScript === 'function') {
+        window.Stagelight.setLyricScript(st.displayScript || 'original', false);
+      }
     }
     st.cur = -2;
     saveEdits();
@@ -596,6 +656,8 @@
     el.check.innerHTML = 'Compare your edit with LRCLIB reference lyrics for this title/artist.';
     renderLines(); syncSide(); renderPreview();
     el.root.classList.add('open');
+    const closeButton = $('#leClose', el.root);
+    if (closeButton) closeButton.focus();
   }
 
   function close() {
@@ -610,7 +672,7 @@
     const btn = document.createElement('button');
     btn.id = 'btnLyricEditor';
     btn.type = 'button';
-    btn.textContent = 'Lyric editor';
+    btn.textContent = 'Studio';
     btn.addEventListener('click', (e) => { e.preventDefault(); open(); });
     grid.appendChild(btn);
   }
@@ -624,6 +686,10 @@
       document.head.appendChild(link);
     }
     injectButton();
+    const scriptSelector = document.getElementById('lyricScript');
+    if (scriptSelector) scriptSelector.addEventListener('change', () => {
+      if (el.root && el.root.classList.contains('open')) { renderLines(); renderPreview(); }
+    });
     const t = setInterval(injectButton, 1000);
     setTimeout(() => clearInterval(t), 8000);
     watchPlayer();
