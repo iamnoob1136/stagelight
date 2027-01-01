@@ -48,7 +48,7 @@
   <div id="grid"></div>
   <p id="libmsg">Loading songs…</p>
 
-  <p class="lib-foot"><span id="count"></span> tracks shown · word-level timing when available · <span id="stamp">v5.4 · 2027-01-01</span></p>
+  <p class="lib-foot"><span id="count"></span> tracks shown · word-level timing when available · <span id="stamp">v5.5 · 2027-01-01</span></p>
 
   <div id="dock" hidden>
     <div class="dthumb" id="dockThumb"></div>
@@ -110,23 +110,7 @@
           </select>
           <p id="lyricScriptNote" aria-live="polite">Source lyrics · original text and timing preserved.</p>
         </div>
-        <div id="zeherControls" class="zeher-controls" hidden>
-          <div class="zeher-control-head"><span>ZEHER · CUSTOM LOOK</span><span class="zeher-control-tag">LYRIC-RESPONSIVE</span></div>
-          <label for="zeherLook">Visual mood</label>
-          <select id="zeherLook" aria-label="Zeher visual mood">
-            <option value="auto">Auto · follows each lyric motif</option>
-            <option value="crimson">Crimson noir</option>
-            <option value="gold">Gilded memory</option>
-            <option value="moonlight">Moonlight / separation</option>
-          </select>
-          <div class="zeher-intensity-row">
-            <label for="zeherIntensity">Motion intensity</label>
-            <output id="zeherIntensityValue">78%</output>
-          </div>
-          <input id="zeherIntensity" type="range" min="40" max="120" step="1" value="78" aria-label="Zeher motion intensity">
-          <p>Auto shifts between gaze, rose, poison glass, distance and scar motifs using the current lyric line. The lyric clock stays in control.</p>
-        </div>
-        <button id="btnBack">−0.10 sec</button><button id="btnSync">Sync lyric line</button><button id="btnFwd">+0.10 sec</button>
+remove Zeher-only panel        <button id="btnBack">−0.10 sec</button><button id="btnSync">Sync lyric line</button><button id="btnFwd">+0.10 sec</button>
         <button id="btnResetSync">Reset sync</button><button id="btnStyle">Cinema: Auto</button><button id="btnRatio">16:9</button>
         <button id="btnShuffle">Shuffle</button><button id="btnLocal">Use my audio file</button><button id="btnShare">Share track</button>
         <button id="btnLibrary">Back to library</button><button id="btnFull">Fullscreen</button><button id="btnHelp">Help</button>
