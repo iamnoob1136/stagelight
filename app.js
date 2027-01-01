@@ -665,6 +665,12 @@ import { projectLyricLines } from './js/lyric-script.js';
     state.songs = list;
     el.grid.innerHTML = '';
     el.count.textContent = String(list.length);
+    const collectionCount = $('#collectionCount');
+    if (collectionCount) collectionCount.textContent = String(list.length).padStart(2, '0');
+    const collectionDescription = $('#collectionDescription');
+    if (collectionDescription) collectionDescription.textContent = state.view === 'discover'
+      ? 'Hand-picked tracks, each with a visual world of its own.'
+      : state.view === 'library' ? 'Your saved soundtrack, ready when you are.' : 'Your listening history, picked up right where you left it.';
 
     for (const s of list) {
       const saved = isSaved(s);
