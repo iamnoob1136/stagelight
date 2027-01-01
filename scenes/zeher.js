@@ -516,7 +516,7 @@ export default {
     else if (cue === "distance") drawDistance(ctx, w, h, t, palette, power, phase);
     else if (cue === "scars") drawScars(ctx, w, h, t, palette, power, phase);
     ctx.restore();
-    drawReferenceLyrics(ctx, w, h, { ...frame, preserveBackground: true }, palette);
+    drawLyrics(ctx, w, h, frame, palette, power);
     drawTopline(ctx, w, h, palette, cue, frame, power);
   },
 };
