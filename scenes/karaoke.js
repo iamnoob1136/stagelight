@@ -150,6 +150,27 @@ function drawRose(ctx, w, h, t, p, strength = 1) {
   }
 }
 
+function drawAmbientHalo(ctx, w, h, t, p) {
+  const cx = w * 0.5, cy = h * 0.405, radius = Math.min(w, h) * 0.115;
+  const pulse = 1 + Math.sin(t * 0.24) * 0.025;
+  ctx.save();
+  ctx.globalAlpha = 0.62;
+  const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, radius * 2.8);
+  glow.addColorStop(0, p.accent + "42");
+  glow.addColorStop(0.55, p.cool + "25");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - radius * 3, cy - radius * 3, radius * 6, radius * 6);
+  ctx.strokeStyle = p.gold + "78";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, radius * pulse * (1 + i * 0.34), radius * pulse * (0.72 + i * 0.24), t * 0.018, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawGaze(ctx, w, h, t, p) {
   const cx = w * 0.5, cy = h * 0.405, r = Math.min(w, h) * 0.11;
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(t * 0.18) * 0.02);
@@ -297,7 +318,8 @@ export default {
     else if (cue === "poison") drawGoblet(ctx, width, height, t, palette, frame.wordProgress || 0);
     else if (cue === "distance") drawDistance(ctx, width, height, t, palette);
     else if (cue === "scars") drawScars(ctx, width, height, t, palette);
-    else drawRose(ctx, width, height, t, palette, theme === "zeher" ? 1 : 0.72);
+    else if (theme === "zeher") drawRose(ctx, width, height, t, palette, 1);
+    else drawAmbientHalo(ctx, width, height, t, palette);
 
     drawHeader(ctx, width, height, frame, palette);
     const words = Array.isArray(frame.words) ? frame.words.filter(word => String(word?.text ?? "").length) : [];
