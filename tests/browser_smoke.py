@@ -133,7 +133,7 @@ def desktop_smoke(browser, base_url):
     )
     try:
         page.wait_for_function(
-            "() => window.__stage.cur >= 0 && document.querySelector('#line')?.textContent.includes('First smoke lyric line')",
+            "() => window.__stage.cur >= 0 && [...document.querySelectorAll('#line .w')].map(node => node.textContent).join(' ') === 'First smoke lyric line'",
             timeout=10000,
         )
     except PlaywrightTimeoutError as error:
@@ -152,7 +152,7 @@ def desktop_smoke(browser, base_url):
               time: line.time, end: line.end, hasStart: line.hasStart,
               text: line.text, words: line.words?.map(word => ({ text: word.text, t: word.t, hasStart: word.hasStart }))
             })),
-            renderedText: document.querySelector('#line')?.textContent,
+            renderedWords: [...(document.querySelectorAll('#line .w') || [])].map(node => node.textContent),
             renderedHtml: document.querySelector('#line')?.innerHTML,
             syncLabel: document.querySelector('#syncQuality')?.textContent,
             status: document.querySelector('#status')?.textContent
