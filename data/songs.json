@@ -9,9 +9,9 @@
       "videoId": "H5rPIFJVTF4",
       "duration": 187,
       "scene": "scenes/karaoke.js",
-      "sceneName": "Karaoke · Minimal",
+      "sceneName": "Karaoke · Cinematic",
       "accent": "#a92747",
-      "note": "minimal two-line sing-along with left-to-right word highlighting",
+      "note": "cinematic two-line sing-along with lyric-synced word highlighting",
       "wordSync": null,
       "visualTheme": "zeher"
     },
@@ -22,9 +22,9 @@
       "videoId": "rCLonRvYDQY",
       "duration": 229,
       "scene": "scenes/karaoke.js",
-      "sceneName": "Karaoke · Minimal",
+      "sceneName": "Karaoke · Cinematic",
       "accent": "#e44765",
-      "note": "minimal two-line sing-along with left-to-right word highlighting",
+      "note": "cinematic two-line sing-along with lyric-synced word highlighting",
       "wordSync": null
     },
     {
@@ -35,9 +35,9 @@
       "duration": 232,
       "lrcId": 8276851,
       "scene": "scenes/karaoke.js",
-      "sceneName": "Karaoke · Minimal",
+      "sceneName": "Karaoke · Cinematic",
       "accent": "#ff5a3c",
-      "note": "minimal two-line sing-along with left-to-right word highlighting",
+      "note": "cinematic two-line sing-along with lyric-synced word highlighting",
       "wordSync": false
     },
     {
@@ -48,9 +48,9 @@
       "duration": 174,
       "lrcId": 37970200,
       "scene": "scenes/karaoke.js",
-      "sceneName": "Karaoke · Minimal",
+      "sceneName": "Karaoke · Cinematic",
       "accent": "#ff3b6b",
-      "note": "minimal two-line sing-along with left-to-right word highlighting",
+      "note": "cinematic two-line sing-along with lyric-synced word highlighting",
       "wordSync": true
     },
     {
@@ -61,9 +61,9 @@
       "duration": 200,
       "lrcId": 8277104,
       "scene": "scenes/karaoke.js",
-      "sceneName": "Karaoke · Minimal",
+      "sceneName": "Karaoke · Cinematic",
       "accent": "#ff3c8c",
-      "note": "minimal two-line sing-along with left-to-right word highlighting",
+      "note": "cinematic two-line sing-along with lyric-synced word highlighting",
       "wordSync": true
     }
   ]
