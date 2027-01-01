@@ -255,7 +255,28 @@ def desktop_smoke(browser, base_url):
     page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Poison Bloom'")
     assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Zeher line timing fixture was not loaded."
     assert page.evaluate("window.__stage.lines[1]?.text === 'A second synthetic test line'"), "The next lyric line was not retained for the sing-along preview."
-    assert page.locator("#zeherControls").count() == 0, "Song-specific controls should not clutter the shared player.";
+    assert page.locator("#zeherControls").count() == 0, "Song-specific controls should not clutter the shared player."
+    page.wait_for_function("""() => {
+      const canvas = document.querySelector('#scene');
+      const ctx = canvas?.getContext('2d');
+      if (!ctx || !canvas.width || !canvas.height) return false;
+      const pixels = ctx.getImageData(Math.floor(canvas.width * .5), Math.floor(canvas.height * .5), 8, 8).data;
+      return pixels.some((value, index) => index % 4 !== 3 && value > 20);
+    }""")
+
+    # A stale saved/recent record without scene metadata must be rehydrated from the catalogue.
+    page.locator("#btnLibrary").click()
+    page.evaluate("""() => {
+      const song = window.__stage.starterSongs.find(item => item.id === 'zeher');
+      const stale = { id: song.id, title: song.title, artist: song.artist, videoId: song.videoId, duration: song.duration };
+      window.__stage.recentSongs = [stale];
+      localStorage.setItem('stagelight.recent.v1', JSON.stringify([stale]));
+    }""")
+    page.locator("#navRecent").click()
+    page.locator('.card').filter(has_text="Zeher").first.click()
+    wait_for_player(page)
+    page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Poison Bloom'")
+    assert page.evaluate("window.__stage.song.scene === 'scenes/zeher.js'"), "Stale recent track did not recover Zeher's custom scene."
 
     # W.A.S.P. uses its own restrained flame-poster treatment within the same lyric renderer.
     wasp_card = page.locator('.card').filter(has_text="I Wanna Be Somebody").first
