@@ -122,6 +122,10 @@ def wait_for_player(page):
 
 def desktop_smoke(browser, base_url):
     context = browser.new_context(viewport={"width": 1440, "height": 900})
+    # Reproduce a browser that previously saved the phone-style 9:16 layout.
+    context.add_init_script(
+        "if (location.hostname === '127.0.0.1') localStorage.setItem('ls_ratio', '916');"
+    )
     page = context.new_page()
     page_errors = []
     page.on("pageerror", lambda error: page_errors.append(str(error)))
@@ -129,6 +133,8 @@ def desktop_smoke(browser, base_url):
 
     response = page.goto(base_url, wait_until="domcontentloaded")
     assert response and response.status == 200, "The library page did not load."
+    assert page.locator("#btnRatio").text_content() == "16:9", "A saved phone portrait ratio was not corrected on desktop."
+    assert not page.locator("#stage").evaluate("(node) => node.classList.contains('ratio-916')"), "Laptop stage incorrectly restored the saved 9:16 layout."
     page.wait_for_selector('.card[aria-label*="GULAAB"]', timeout=10000)
 
     # Save / library flow.
