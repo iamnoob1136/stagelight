@@ -21,10 +21,10 @@
       "artist": "Praagya",
       "videoId": "H5rPIFJVTF4",
       "duration": 187,
-      "scene": "scenes/karaoke.js",
-      "sceneName": "Karaoke · Cinematic",
+      "scene": "scenes/zeher.js",
+      "sceneName": "ZEHER · Poison Bloom",
       "accent": "#a92747",
-      "note": "cinematic two-line sing-along with lyric-synced word highlighting",
+      "note": "original cinematic poison-bloom art direction with two-line word-synced karaoke",
       "wordSync": null,
       "visualTheme": "zeher"
     },
