@@ -321,96 +321,75 @@ function drawScars(ctx, w, h, t, p, power, phase) {
 }
 
 function drawLyrics(ctx, w, h, s, p, power) {
-  const words = Array.isArray(s.words) && s.words.length
-    ? s.words
-    : String(s.lineText || "").split(/\\s+/).filter(Boolean).map(text => ({ text }));
-  const nextText = String(s.nextLine || "").trim();
+  // The provider may represent every timed word as a separate "line".
+  // Prefer the flattened phrase window supplied by app.js, never the
+  // single-word source entry, so the lyric remains a continuous sentence.
+  const words = Array.isArray(s.singAlongWords) && s.singAlongWords.length
+    ? s.singAlongWords
+    : (Array.isArray(s.words) && s.words.length
+      ? s.words
+      : String(s.lineText || "").split(/\\s+/).filter(Boolean).map(text => ({ text })));
+  const nextText = "";
   if (!words.length) {
     ctx.save();
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = p.pale + "aa";
     ctx.font = 'italic ' + Math.round(h * 0.052) + 'px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText("A story written in the afterglow", w * 0.5, h * 0.74, w * 0.82);
-    if (nextText) {
-      ctx.globalAlpha = 0.5;
-      ctx.font = '400 ' + Math.round(h * 0.027) + 'px "Cormorant Garamond", Georgia, serif';
-      ctx.fillText(nextText, w * 0.5, h * 0.82, w * 0.82);
-    }
+    ctx.fillText("A story written in the afterglow", w * 0.5, h * 0.74, w * 0.9);
     ctx.restore();
     return;
   }
 
   const family = '"Cormorant Garamond", Georgia, serif';
-  const maxWidth = w * 0.82;
+  const maxWidth = w * 0.92;
+  const gapRatio = 0.22;
   let size = Math.min(h * 0.078, w * 0.056, 66);
-  let gap = size * 0.24;
-  let rows = [];
-  const measureRows = () => {
+  let gap = size * gapRatio;
+  const measure = () => {
     ctx.font = '500 ' + size + 'px ' + family;
-    rows = [[]];
-    let used = 0;
-    words.forEach((word, index) => {
-      const text = String(word.text || "");
-      const width = ctx.measureText(text).width;
-      const add = (rows[rows.length - 1].length ? gap : 0) + width;
-      if (rows[rows.length - 1].length && used + add > maxWidth && rows.length < 2) {
-        rows.push([]); used = 0;
-      }
-      if (rows[rows.length - 1].length) used += gap;
-      rows[rows.length - 1].push({ text, index, width });
-      used += width;
-    });
-    return Math.max(...rows.map(row => row.reduce((sum, item) => sum + item.width, 0) + gap * Math.max(0, row.length - 1)));
+    const widths = words.map(word => ctx.measureText(String(word.text || "")).width);
+    return widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1);
   };
-  let widest = measureRows();
-  while (widest > maxWidth && size > 24) {
-    size *= 0.92; gap = size * 0.24; widest = measureRows();
+  let totalWidth = measure();
+  // A single unbroken karaoke line, like Spotify. Reduce type size rather
+  // than wrapping the phrase into a second row.
+  while (totalWidth > maxWidth && size > 14) {
+    size *= 0.92;
+    gap = size * gapRatio;
+    totalWidth = measure();
   }
 
-  const active = Number.isInteger(s.wordIndex) ? s.wordIndex : -1;
+  const active = Number.isInteger(s.singAlongActiveIndex) && s.singAlongActiveIndex >= 0
+    ? s.singAlongActiveIndex
+    : (Number.isInteger(s.wordIndex) ? s.wordIndex : -1);
   const progress = clamp(Number(s.wordProgress) || 0);
-  const lineGap = size * 1.22;
-  const currentHeight = size + (rows.length - 1) * lineGap;
-  const previewSize = Math.max(15, Math.min(h * 0.033, size * 0.48));
-  const previewHeight = nextText ? previewSize * 1.7 : 0;
-  const blockHeight = currentHeight + previewHeight;
-  const top = h * 0.735 - blockHeight * 0.5;
+  const x0 = (w - totalWidth) * 0.5;
+  const y = h * 0.755;
 
   ctx.save();
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  rows.forEach((row, rowIndex) => {
-    const rowWidth = row.reduce((sum, item) => sum + item.width, 0) + gap * Math.max(0, row.length - 1);
-    let x = (w - rowWidth) * 0.5;
-    const y = top + size * 0.5 + rowIndex * lineGap;
-    for (const item of row) {
-      const isActive = item.index === active;
-      const isPast = active >= 0 && item.index < active;
-      ctx.font = (isActive ? "600 " : "400 ") + size + "px " + family;
-      ctx.fillStyle = p.pale;
-      ctx.globalAlpha = isPast ? 0.88 : isActive ? 0.42 : 0.34;
-      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
-      ctx.fillText(item.text, x, y);
-      if (isActive && progress > 0) {
-        ctx.save();
-        ctx.beginPath(); ctx.rect(x - 1, y - size * 0.72, item.width * progress + 2, size * 1.44); ctx.clip();
-        ctx.globalAlpha = 1; ctx.fillStyle = p.glow;
-        ctx.shadowColor = p.glow; ctx.shadowBlur = 14 * power;
-        ctx.fillText(item.text, x, y);
-        ctx.restore();
-      }
-      x += item.width + gap;
+  let x = x0;
+  words.forEach((word, index) => {
+    const text = String(word.text || "");
+    ctx.font = (index === active ? "600 " : "400 ") + size + "px " + family;
+    const width = ctx.measureText(text).width;
+    const isActive = index === active;
+    const isPast = active >= 0 && index < active;
+    ctx.fillStyle = p.pale;
+    ctx.globalAlpha = isPast ? 0.9 : isActive ? 0.48 : 0.34;
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+    ctx.fillText(text, x, y);
+    if (isActive && progress > 0) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x - 1, y - size * 0.72, width * progress + 2, size * 1.44); ctx.clip();
+      ctx.globalAlpha = 1; ctx.fillStyle = p.glow;
+      ctx.shadowColor = p.glow; ctx.shadowBlur = 14 * power;
+      ctx.fillText(text, x, y);
+      ctx.restore();
     }
+    x += width + gap;
   });
   ctx.restore();
-
-  if (nextText) {
-    ctx.save();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.globalAlpha = 0.52; ctx.fillStyle = p.gold;
-    ctx.font = '400 ' + previewSize + 'px ' + family;
-    ctx.fillText(nextText, w * 0.5, top + currentHeight + previewSize * 0.98, maxWidth);
-    ctx.restore();
-  }
 }
 
 function drawWordParticles(ctx, w, h, t, p, power) {
