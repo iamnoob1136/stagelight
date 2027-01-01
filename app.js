@@ -977,14 +977,6 @@ import { projectLyricLines } from './js/lyric-script.js';
     setTimeout(resizeCanvas, 60);
   }
 
-  const STYLES = ['word', 'stars', 'flow', 'lens', 'pulse'];
-  function setStyle(s, save) {
-    if (STYLES.indexOf(s) < 0) s = 'word';
-    state.style = s;
-    el.frame.dataset.style = s;
-    $('#btnStyle').textContent = 'Style: ' + s[0].toUpperCase() + s.slice(1);
-    if (save !== false) LS.set('ls_style', s);
-  }
   function toggleShuffle() {
     state.shuffle = !state.shuffle;
     $('#btnShuffle').classList.toggle('on', state.shuffle);
@@ -1300,9 +1292,6 @@ import { projectLyricLines } from './js/lyric-script.js';
   /* ================================================================== *
    *  Boot
    * ================================================================== */
-  // one-time: everyone gets the new "word" style once, then their own choice sticks
-  if (!LS.get('ls_style_v2', false)) { LS.set('ls_style', 'word'); LS.set('ls_style_v2', true); }
-  setStyle(LS.get('ls_style', 'word'), false);
   state.shuffle = !!LS.get('ls_shuffle', false);
   state.displayScript = LS.get('stagelight.displayScript.v1', 'original');
   if (!['original', 'hinglish', 'devanagari'].includes(state.displayScript)) state.displayScript = 'original';
