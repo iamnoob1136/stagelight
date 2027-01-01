@@ -20,6 +20,7 @@ jobs:
           node --input-type=module --check < js/lyricsfile.js
           node --input-type=module --check < js/lyricsmatch.js
           node --input-type=module --check < js/lyric-model.js
+          node --input-type=module --check < js/lyric-script.js
           node --input-type=module --check < js/lyric-timeline.js
           node --input-type=module --check < js/playback-clock.js
           node --check js/lyric-editor.js
@@ -27,6 +28,7 @@ jobs:
           node --check tests/lyricsfile.test.mjs
           node --check tests/lyricsmatch.test.mjs
           node --check tests/lyric-model.test.mjs
+          node --check tests/lyric-script.test.mjs
           node --check tests/lyric-timeline.test.mjs
           node --check tests/playback-clock.test.mjs
       - name: Test LRCLIB word-timing parser
@@ -35,6 +37,8 @@ jobs:
         run: node tests/lyricsmatch.test.mjs
       - name: Test canonical lyric model
         run: node tests/lyric-model.test.mjs
+      - name: Test lyric script projection
+        run: node tests/lyric-script.test.mjs
       - name: Test lyric timeline timing integrity
         run: node tests/lyric-timeline.test.mjs
       - name: Test shared playback clock
