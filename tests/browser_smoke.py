@@ -18,6 +18,20 @@ BASE_LYRICS = {
     "lyricsfile": None,
     "hasWordSync": False,
 }
+BASE_ZEHER_LYRICS = {
+    "id": 987655,
+    "trackName": "Zeher",
+    "artistName": "Praagya",
+    "duration": 187,
+    "plainLyrics": "A synthetic test line\nA second synthetic test line",
+    "syncedLyrics": "[00:00.50]A synthetic test line\n[00:04.00]A second synthetic test line",
+    "lyricsfile": None,
+    "hasWordSync": False,
+}
+
+
+def lyric_fixture(url):
+    return BASE_ZEHER_LYRICS if "track_name=zeher" in url.lower() else BASE_LYRICS
 MOCK_YOUTUBE_API = r"""
 (() => {
   const media = window.__stagelightMockMedia = {
@@ -77,7 +91,7 @@ def install_routes(page):
         route.fulfill(
             status=200,
             content_type="application/json",
-            body=json.dumps([BASE_LYRICS]),
+            body=json.dumps([lyric_fixture(route.request.url)]),
             headers={"access-control-allow-origin": "*"},
         )
 
@@ -87,7 +101,7 @@ def install_routes(page):
     page.route("https://lrclib.net/api/get?**", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
-        body=json.dumps(BASE_LYRICS),
+        body=json.dumps(lyric_fixture(route.request.url)),
         headers={"access-control-allow-origin": "*"},
     ))
     page.route("https://lrclib.net/api/search?**", lrclib)
@@ -225,6 +239,21 @@ def desktop_smoke(browser, base_url):
     page.locator("#btnLibrary").click()
     assert page.locator("#library").is_visible(), "Back to library did not work."
     assert page.evaluate("window.__stage.recentSongs.some(song => song.id === 'gulaab')"), "Recently played song was not recorded."
+
+    # Song-specific Zeher scene: verify the correct scene loads and its custom controls affect rendering state.
+    zeher_card = page.locator('.card').filter(has_text="Zeher").first
+    assert zeher_card.count() == 1, "Zeher was not added to Discover."
+    zeher_card.locator(".play").click()
+    wait_for_player(page)
+    page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Poison Bloom'")
+    assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Zeher line timing fixture was not loaded."
+    page.locator("#btnSettings").click()
+    assert page.locator("#zeherControls").is_visible(), "Zeher visual controls did not appear for this track."
+    page.locator("#zeherLook").select_option("gold")
+    page.locator("#zeherIntensity").evaluate("(el) => { el.value = '96'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
+    page.wait_for_function("() => window.__stage.zeherLook === 'gold' && window.__stage.zeherIntensity === 96")
+    assert page.locator("#zeherIntensityValue").text_content() == "96%", "Intensity label did not update."
+    page.locator("#btnCloseSettings").click()
 
     assert not page_errors, "Uncaught browser errors: " + "; ".join(page_errors)
     context.close()
