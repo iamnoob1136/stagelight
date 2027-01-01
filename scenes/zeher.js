@@ -1,3 +1,4 @@
+import { drawFlowLyrics, resetFlowLyrics } from "./karaoke.js";
 // Original, lyric-aware motion-design scene for Praagya's "Zeher".
 // All displayed lyrics and their timing come from Stagelight's live lyric document.
 // This file contains visual cues only; it does not embed or rewrite the song lyrics.
@@ -449,6 +450,7 @@ export default {
   name: "ZEHER · Poison Bloom",
   init() {
     particles = [];
+    resetFlowLyrics();
     lastLine = -99;
     lastWord = -99;
     lastCue = "verse";
@@ -507,7 +509,7 @@ export default {
 
     drawWordParticles(ctx, w, h, t, p, intensity);
     drawTopline(ctx, w, h, p, cue, s, intensity);
-    drawLyrics(ctx, w, h, s, p, intensity);
+    drawFlowLyrics(ctx, w, h, s, p);
 
     // A fine progress thread: actual media time drives this, not guessed beats.
     ctx.save();
