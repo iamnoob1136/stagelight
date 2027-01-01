@@ -1,7 +1,7 @@
 
   'use strict';
 import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTube, getYouTubeVideo, parseYouTubeId } from './js/youtube.js';
-import { linesFromRecord } from './js/lyric-timeline.js';
+import { linesFromRecord, buildSingAlongWindow } from './js/lyric-timeline.js';
 import { lyricSearchCandidates, pickLyricsCandidate, hasTimedLyrics } from './js/lyricsmatch.js';
 import { createPlaybackClock } from './js/playback-clock.js';
 import { createLyricDocument } from './js/lyric-model.js';
@@ -315,20 +315,10 @@ import { projectLyricLines } from './js/lyric-script.js';
         state.lines[state.cur + 1]?.text || ''
       ];
 
-      // Timed lyric providers sometimes return one word per line. Build a
-      // compact sing-along window around the current line so the display
-      // keeps phrase context without changing any source timestamps.
-      const previousWords = (state.lines[state.cur - 1]?.words || []).slice(-2);
-      const currentWords = L?.words || [];
-      const followingWords = [];
-      for (let lineIndex = state.cur + 1; lineIndex < state.lines.length && previousWords.length + currentWords.length + followingWords.length < 8; lineIndex++) {
-        const remaining = 8 - previousWords.length - currentWords.length - followingWords.length;
-        followingWords.push(...(state.lines[lineIndex]?.words || []).slice(0, remaining));
-      }
-      const singAlongWords = [...previousWords, ...currentWords, ...followingWords];
-      const singAlongActiveIndex = wordIndex >= 0 ? previousWords.length + wordIndex : -1;
-      const singAlongCurrentLineStart = previousWords.length;
-      const singAlongCurrentLineEnd = previousWords.length + currentWords.length;
+      // Flatten timed words across ALL source lines before selecting a
+      // phrase window. This handles providers that store every word as its
+      // own line (the exact cause of the one-word-only display).
+      const singAlong = buildSingAlongWindow(state.lines, state.cur, wordIndex, 3, 7);
       const frozen = REDUCED && REDUCED.matches;
       const frame = {
         t: frozen ? 0 : t, dt: frozen ? 0 : dt,
@@ -336,7 +326,7 @@ import { projectLyricLines } from './js/lyric-script.js';
         lineIndex: state.cur, wordIndex, wordProgress,
         lineText: L?.text || '', sourceLineText: state.lyricDocument?.lines[state.cur]?.originalText || L?.originalText || L?.text || '',
         nextLine: state.lines[state.cur + 1]?.text || '',
-        words: L?.words || [], singAlongWords, singAlongActiveIndex, singAlongCurrentLineStart, singAlongCurrentLineEnd, nearLines: near,
+        words: L?.words || [], singAlongWords: singAlong.words, singAlongActiveIndex: singAlong.activeIndex, nearLines: near,
         section, refrain: repeated, progress: p, duration: D,
         songTitle: state.song?.title || '', artist: state.song?.artist || '',
         visualTheme: state.song?.visualTheme || 'ambient',
