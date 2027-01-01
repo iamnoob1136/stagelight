@@ -384,3 +384,7 @@
 .script-control option { color:#111; }
 .script-control p { grid-column:1/-1; margin:0; color:rgba(255,255,255,.48); font-size:11px; line-height:1.4; }
 @media (max-width:520px) { .script-control { grid-template-columns:1fr; gap:7px; } .script-control p { grid-column:1; } }
+
+
+/* Accessible text mirror for the canvas-rendered lyric stage. */
+.sr-only { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
