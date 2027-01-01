@@ -469,6 +469,19 @@ export default {
       lastWord = -99;
     }
     if (frame.wordIndex !== lastWord) lastWord = frame.wordIndex;
-    drawReferenceLyrics(ctx, w, h, frame, palette);
+    const intensity = clamp((Number(frame.zeherIntensity) || 78) / 100, 0.4, 1.2);
+    const power = intensity * (0.72 + (Number(frame.bass) || 0) * 0.55);
+    const phase = cueChangedAt ? clamp((t - cueChangedAt) / 1.2) : 1;
+    drawAtmosphere(ctx, w, h, t, palette, power, Number(frame.bass) || 0);
+    // Bring back the original Zeher motifs as quiet, lyric-responsive artwork.
+    ctx.save(); ctx.globalAlpha = 0.24;
+    if (cue === "gaze") drawGaze(ctx, w, h, t, palette, power, phase);
+    else if (cue === "rose") drawRose(ctx, w, h, t, palette, power, phase);
+    else if (cue === "poison") drawGoblet(ctx, w, h, t, palette, power, phase);
+    else if (cue === "distance") drawDistance(ctx, w, h, t, palette, power, phase);
+    else if (cue === "scars") drawScars(ctx, w, h, t, palette, power, phase);
+    ctx.restore();
+    drawReferenceLyrics(ctx, w, h, { ...frame, preserveBackground: true }, palette);
+    drawTopline(ctx, w, h, palette, cue, frame, power);
   },
 };
