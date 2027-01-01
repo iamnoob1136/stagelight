@@ -19,17 +19,17 @@ export function classifyZeherCue(value) {
   const text = String(value || "").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-  const hasAny = words => words.some(word => new RegExp("(^|\\s)" + word + "(?=\\\\s|$)", "i").test(text));
+  const tokens = text.split(/\\s+/).filter(Boolean);
+  const hasAny = words => words.some(word => tokens.includes(word));
   // Separation and wound imagery dominate romantic address terms like "jaan".
   if (hasAny(["doori", "door", "bhatakti", "bhatak", "rula", "saanson", "saans", "bhula", "jaaye", "jaana"])) return "distance";
-  if (hasAny(["zakhmo", "zakhm", "zakham", "likha"])) return "scars";
+  if (hasAny(["zakhmo", "zakhm", "zakhmon", "zakham", "likha"])) return "scars";
 
   let winner = { cue: "verse", index: Infinity };
   for (const group of CUE_WORDS) {
-      const match = new RegExp("(^|\\s)" + word + "(?=\\s|$)", "i").exec(text);
-      if (!match) continue;
-      const index = match.index + match[1].length;
-      if (index < winner.index) winner = { cue: group.cue, index };
+    for (const word of group.words) {
+      const index = tokens.indexOf(word);
+      if (index >= 0 && index < winner.index) winner = { cue: group.cue, index };
     }
   }
   return winner.cue;
