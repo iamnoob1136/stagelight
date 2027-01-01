@@ -22,8 +22,8 @@ export function classifyZeherCue(value) {
   const tokens = text.split(" ").filter(Boolean);
   const hasAny = words => words.some(word => tokens.includes(word));
   // Separation and wound imagery dominate romantic address terms like "jaan".
-  if (hasAny(["doori", "door", "bhatakti", "bhatak", "rula", "saanson", "saans", "bhula", "jaaye", "jaana"])) return "distance";
   if (hasAny(["zakhmo", "zakhm", "zakhmon", "zakham", "likha"])) return "scars";
+  if (hasAny(["doori", "door", "bhatakti", "bhatak", "rula", "saanson", "saans", "bhula", "jaaye", "jaana"])) return "distance";
 
   let winner = { cue: "verse", index: Infinity };
   for (const group of CUE_WORDS) {
