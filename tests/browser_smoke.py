@@ -257,6 +257,14 @@ def desktop_smoke(browser, base_url):
     assert page.evaluate("window.__stage.lines[1]?.text === 'A second synthetic test line'"), "The next lyric line was not retained for the sing-along preview."
     assert page.locator("#zeherControls").count() == 0, "Song-specific controls should not clutter the shared player.";
 
+    # W.A.S.P. uses its own restrained flame-poster treatment within the same lyric renderer.
+    wasp_card = page.locator('.card').filter(has_text="I Wanna Be Somebody").first
+    assert wasp_card.count() == 1, "W.A.S.P. was not added to Discover."
+    wasp_card.locator(".play").click()
+    wait_for_player(page)
+    page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Cinematic' && window.__stage.song?.visualTheme === 'wasp'")
+    assert page.locator("#stage").is_visible(), "W.A.S.P. visual stage did not open."
+
     assert not page_errors, "Uncaught browser errors: " + "; ".join(page_errors)
     context.close()
     return {"scene": scene_info, "seek_time": seek_time, "page_errors": page_errors}
