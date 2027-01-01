@@ -51,7 +51,7 @@ function App() {
         <div className="stage-meta"><span className="live-dot"/> LIVE LYRIC SESSION <span className="meta-divider"/> WORD SYNC</div>
         <div className="lyrics-wrap">
           <p className="lyric-neighbor">{visibleLine(lineIndex-1).words.map(w=>w.text).join(' ')}</p>
-          <div className="lyric-current" aria-label={demoLines[lineIndex].words.map(w=>w.text).join(' ')}>{demoLines[lineIndex].words.map((w,i)=><span key={i} className={i===activeWord?'word active':i<activeWord?'word sung':'word'}>{w.text}{' '}</span>)}</div>
+          <div className="lyric-current" aria-label={demoLines[lineIndex].words.map(w=>w.text).join(' ')}>{demoLines[lineIndex].words.map((w,i)=><span key={i} className={i===activeWord?(glow?'word active':'word current'):i<activeWord?'word sung':'word'}>{w.text}{' '}</span>)}</div>
           <p className="lyric-neighbor next">{visibleLine(lineIndex+1).words.map(w=>w.text).join(' ')}</p>
           <p className="stage-hint">WORDS FOLLOW THE MUSIC. THE LINE STAYS.</p>
         </div>
