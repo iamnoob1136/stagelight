@@ -265,6 +265,7 @@ def desktop_smoke(browser, base_url):
     }""")
 
     # A stale saved/recent record without scene metadata must be rehydrated from the catalogue.
+    page.locator("#btnSettings").click()
     page.locator("#btnLibrary").click()
     page.evaluate("""() => {
       const song = window.__stage.starterSongs.find(item => item.id === 'zeher');
