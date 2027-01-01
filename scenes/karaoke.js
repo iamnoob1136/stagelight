@@ -313,8 +313,8 @@ const WASP_CUES = {
 
 export function classifyWaspCue(value) {
   const tokens = String(value || "").toLowerCase()
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .replace(/[^a-z0-9\\s]/g, " ").split(/\\s+/).filter(Boolean);
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
   for (const cue of ["flare", "rise", "identity"]) {
     if (WASP_CUES[cue].some(word => tokens.includes(word))) return cue;
   }
