@@ -13,6 +13,7 @@ import { projectLyricLines } from './js/lyric-script.js';
     grid: $('#grid'), search: $('#search'), libmsg: $('#libmsg'), count: $('#count'),
     art: $('#art'), canvas: $('#scene'), syncQuality: $('#syncQuality'),
     lyricScript: $('#lyricScript'), lyricScriptNote: $('#lyricScriptNote'),
+    zeherControls: $('#zeherControls'), zeherLook: $('#zeherLook'), zeherIntensity: $('#zeherIntensity'), zeherIntensityValue: $('#zeherIntensityValue'),
     clockDate: $('#clockDate'), clockTime: $('#clockTime'),
     line: $('#line'), nextline: $('#nextline'), status: $('#status'),
     hud: $('#hud'), hudTime: $('#hudTime'), nowplaying: $('#nowplaying'),
@@ -45,7 +46,7 @@ import { projectLyricLines } from './js/lyric-script.js';
     lines: [], lyricDocument: null, cur: -2, offset: 0,
     demoStart: 0, demoPausedAt: 0, demoPaused: false, duration: 240,
     started: false, style: 'flow', shuffle: false, bass: 0, filter: 'all',
-    accent: [255, 90, 60], refrainLineKeys: new Set(), cinemaMode: 'auto', displayScript: 'original',
+    accent: [255, 90, 60], refrainLineKeys: new Set(), cinemaMode: 'auto', displayScript: 'original', zeherLook: 'auto', zeherIntensity: 78,
   };
 
   /* ================================================================== *
@@ -324,6 +325,8 @@ import { projectLyricLines } from './js/lyric-script.js';
         section, refrain: repeated, progress: p, duration: D,
         songTitle: state.song?.title || '', artist: state.song?.artist || '',
         art: el.art, accent: state.accent, cinemaMode: state.cinemaMode, playing: isPlaying(),
+        zeherLook: state.zeherLook, zeherIntensity: state.zeherIntensity,
+        timingQuality: state.lyricDocument?.timing?.quality || 'none',
       };
       if (state.scene) state.scene.draw(state.ctx, state.cw, state.ch, frame);
       else state.ctx.clearRect(0, 0, state.cw, state.ch);
@@ -767,6 +770,17 @@ import { projectLyricLines } from './js/lyric-script.js';
 
   document.querySelectorAll('.navlink').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
   if (el.lyricScript) el.lyricScript.addEventListener('change', () => applyLyricScript(el.lyricScript.value));
+  function saveZeherLook() {
+    state.zeherLook = ['auto', 'crimson', 'gold', 'moonlight'].includes(el.zeherLook?.value)
+      ? el.zeherLook.value : 'auto';
+    LS.set('stagelight.zeherLook.v1', state.zeherLook);
+  }
+  if (el.zeherLook) el.zeherLook.addEventListener('change', saveZeherLook);
+  if (el.zeherIntensity) el.zeherIntensity.addEventListener('input', () => {
+    state.zeherIntensity = Math.max(40, Math.min(120, Number(el.zeherIntensity.value) || 78));
+    if (el.zeherIntensityValue) el.zeherIntensityValue.textContent = state.zeherIntensity + '%';
+    LS.set('stagelight.zeherIntensity.v1', state.zeherIntensity);
+  });
   el.search.addEventListener('input', () => {
     const q = el.search.value.trim();
     state.view = 'discover';
@@ -1195,10 +1209,14 @@ import { projectLyricLines } from './js/lyric-script.js';
     // from the starter catalogue, search, a saved item, or a pasted link.
     state.scene = null;
     try {
-      const mod = await import('./scenes/cinematic.js');
+      const scenePath = typeof song.scene === 'string' && /^scenes\/[a-z0-9-]+\.js$/i.test(song.scene)
+        ? './' + song.scene
+        : './scenes/cinematic.js';
+      const mod = await import(scenePath);
       if (token !== loadToken) return;
       state.scene = mod.default;
       document.getElementById('scenename').textContent = state.scene.name || 'Kinetic Cinema';
+      if (el.zeherControls) el.zeherControls.hidden = song.id !== 'zeher';
       if (state.scene && state.scene.init) state.scene.init(state.cw, state.ch);
       el.canvas.classList.add('on');
     } catch (err) {
@@ -1312,6 +1330,12 @@ import { projectLyricLines } from './js/lyric-script.js';
   setStyle(LS.get('ls_style', 'word'), false);
   state.shuffle = !!LS.get('ls_shuffle', false);
   state.cinemaMode = LS.get('ls_cinema_mode', 'auto');
+  state.zeherLook = LS.get('stagelight.zeherLook.v1', 'auto');
+  if (!['auto', 'crimson', 'gold', 'moonlight'].includes(state.zeherLook)) state.zeherLook = 'auto';
+  state.zeherIntensity = Math.max(40, Math.min(120, Number(LS.get('stagelight.zeherIntensity.v1', 78)) || 78));
+  if (el.zeherLook) el.zeherLook.value = state.zeherLook;
+  if (el.zeherIntensity) el.zeherIntensity.value = String(state.zeherIntensity);
+  if (el.zeherIntensityValue) el.zeherIntensityValue.textContent = state.zeherIntensity + '%';
   state.displayScript = LS.get('stagelight.displayScript.v1', 'original');
   if (!['original', 'hinglish', 'devanagari'].includes(state.displayScript)) state.displayScript = 'original';
   applyLyricScript(state.displayScript, false);
