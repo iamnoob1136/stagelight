@@ -321,73 +321,129 @@ function drawScars(ctx, w, h, t, p, power, phase) {
 }
 
 function drawLyrics(ctx, w, h, s, p, power) {
-  // The provider may represent every timed word as a separate "line".
-  // Prefer the flattened phrase window supplied by app.js, never the
-  // single-word source entry, so the lyric remains a continuous sentence.
   const words = Array.isArray(s.singAlongWords) && s.singAlongWords.length
     ? s.singAlongWords
     : (Array.isArray(s.words) && s.words.length
       ? s.words
       : String(s.lineText || "").split(/\\s+/).filter(Boolean).map(text => ({ text })));
-  const nextText = "";
-  if (!words.length) {
-    ctx.save();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = p.pale + "aa";
-    ctx.font = 'italic ' + Math.round(h * 0.052) + 'px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText("A story written in the afterglow", w * 0.5, h * 0.74, w * 0.9);
-    ctx.restore();
-    return;
-  }
+  if (!words.length) return;
 
   const family = '"Cormorant Garamond", Georgia, serif';
-  const maxWidth = w * 0.92;
-  const gapRatio = 0.22;
-  let size = Math.min(h * 0.078, w * 0.056, 66);
-  let gap = size * gapRatio;
-  const measure = () => {
-    ctx.font = '500 ' + size + 'px ' + family;
-    const widths = words.map(word => ctx.measureText(String(word.text || "")).width);
-    return widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1);
-  };
-  let totalWidth = measure();
-  // A single unbroken karaoke line, like Spotify. Reduce type size rather
-  // than wrapping the phrase into a second row.
-  while (totalWidth > maxWidth && size > 14) {
-    size *= 0.92;
-    gap = size * gapRatio;
-    totalWidth = measure();
-  }
-
   const active = Number.isInteger(s.singAlongActiveIndex) && s.singAlongActiveIndex >= 0
     ? s.singAlongActiveIndex
     : (Number.isInteger(s.wordIndex) ? s.wordIndex : -1);
   const progress = clamp(Number(s.wordProgress) || 0);
-  const x0 = (w - totalWidth) * 0.5;
-  const y = h * 0.755;
+  const maxWidth = w * 0.86;
+  let size = Math.min(h * 0.078, w * 0.055, 66);
+  let gap = size * 0.28;
+
+  // Build two balanced phrase rows around the active word. The whole thought
+  // remains visible; only the active word gets a modest typographic lift.
+  const measureWord = (word, index, fontSize) => {
+    ctx.font = (index === active ? "600 " : "400 ") + fontSize + "px " + family;
+    return ctx.measureText(String(word.text || "")).width;
+  };
+  let rows = [];
+  const layout = () => {
+    const widths = words.map((word, index) => measureWord(word, index, size * (index === active ? 1.10 : 1)));
+    const total = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, words.length - 1);
+    const target = total / 2;
+    let bestSplit = Math.max(1, Math.min(words.length - 1, Math.round(words.length / 2)));
+    let bestScore = Infinity;
+    for (let split = 1; split < words.length; split++) {
+      const left = widths.slice(0, split).reduce((a,b)=>a+b,0) + gap * (split - 1);
+      const right = widths.slice(split).reduce((a,b)=>a+b,0) + gap * (words.length - split - 1);
+      const overflow = Math.max(0, left-maxWidth) + Math.max(0, right-maxWidth);
+      const score = overflow * 100 + Math.abs(left-right);
+      if (score < bestScore) { bestScore = score; bestSplit = split; }
+    }
+    rows = [words.slice(0,bestSplit), words.slice(bestSplit)];
+    return Math.max(...rows.map(row => {
+      const first = words.indexOf(row[0]);
+      return row.reduce((sum,word,index)=>sum+widths[first+index],0) + gap*Math.max(0,row.length-1);
+    }));
+  };
+  let widest = layout();
+  while (widest > maxWidth && size > 20) {
+    size *= 0.92; gap = size * 0.28; widest = layout();
+  }
+
+  const rowGap = size * 1.48;
+  const centerY = h * 0.735;
+  const firstY = centerY - (rows.length > 1 ? rowGap * 0.5 : 0);
+  const anchors = [];
+  rows.forEach((row,rowIndex) => {
+    const startIndex = words.indexOf(row[0]);
+    const rowWidths = row.map((word,i)=>measureWord(word,startIndex+i,size*(startIndex+i===active?1.10:1)));
+    const rowWidth = rowWidths.reduce((a,b)=>a+b,0)+gap*Math.max(0,row.length-1);
+    let x = (w-rowWidth)*0.5;
+    const y = firstY + rowIndex*rowGap;
+    row.forEach((word,i) => {
+      const index = startIndex+i;
+      const text = String(word.text||"");
+      const isActive = index===active;
+      const isPast = active>=0 && index<active;
+      const wordSize = size*(isActive?1.10:1);
+      const width = rowWidths[i];
+      anchors.push({x:x+width*.5,y:y+wordSize*.54,index});
+      x += width+gap;
+    });
+  });
+
+  // Fine constellation connections tie the phrase together without competing
+  // with the letterforms. Each word remains part of one connected thought.
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = p.gold;
+  ctx.lineWidth = Math.max(1,w/1800);
+  ctx.beginPath();
+  anchors.forEach((point,index)=>{
+    if(index===0) ctx.moveTo(point.x,point.y+size*.58);
+    else ctx.lineTo(point.x,point.y+size*.58);
+  });
+  ctx.stroke();
+  anchors.forEach((point,index)=>{
+    ctx.beginPath();
+    ctx.arc(point.x,point.y+size*.58,index===active?Math.max(2,size*.045):Math.max(1.3,size*.022),0,Math.PI*2);
+    ctx.fillStyle=index===active?p.glow:p.gold;
+    ctx.fill();
+  });
+  ctx.restore();
 
   ctx.save();
-  ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  let x = x0;
-  words.forEach((word, index) => {
-    const text = String(word.text || "");
-    ctx.font = (index === active ? "600 " : "400 ") + size + "px " + family;
-    const width = ctx.measureText(text).width;
-    const isActive = index === active;
-    const isPast = active >= 0 && index < active;
-    ctx.fillStyle = p.pale;
-    ctx.globalAlpha = isPast ? 0.9 : isActive ? 0.48 : 0.34;
-    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
-    ctx.fillText(text, x, y);
-    if (isActive && progress > 0) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(x - 1, y - size * 0.72, width * progress + 2, size * 1.44); ctx.clip();
-      ctx.globalAlpha = 1; ctx.fillStyle = p.glow;
-      ctx.shadowColor = p.glow; ctx.shadowBlur = 14 * power;
-      ctx.fillText(text, x, y);
-      ctx.restore();
-    }
-    x += width + gap;
+  ctx.textAlign="left"; ctx.textBaseline="middle";
+  rows.forEach((row,rowIndex)=>{
+    const startIndex=words.indexOf(row[0]);
+    const rowWidths=row.map((word,i)=>measureWord(word,startIndex+i,size*(startIndex+i===active?1.10:1)));
+    const rowWidth=rowWidths.reduce((a,b)=>a+b,0)+gap*Math.max(0,row.length-1);
+    let x=(w-rowWidth)*.5;
+    const y=firstY+rowIndex*rowGap;
+    row.forEach((word,i)=>{
+      const index=startIndex+i;
+      const text=String(word.text||"");
+      const isActive=index===active;
+      const isPast=active>=0&&index<active;
+      const wordSize=size*(isActive?1.10:1);
+      ctx.font=(isActive?"600 ":"400 ")+wordSize+"px "+family;
+      ctx.fillStyle=p.pale;
+      ctx.globalAlpha=isActive?1:isPast?.84:.58;
+      ctx.shadowColor=isActive?p.glow:"transparent";
+      ctx.shadowBlur=isActive?10*power:0;
+      ctx.fillText(text,x,y);
+      if(isActive){
+        const width=rowWidths[i];
+        ctx.save();
+        ctx.globalAlpha=.95;
+        ctx.strokeStyle=p.glow;
+        ctx.lineWidth=Math.max(2,wordSize*.035);
+        ctx.beginPath();
+        ctx.moveTo(x,y+wordSize*.64);
+        ctx.lineTo(x+width*progress,y+wordSize*.64);
+        ctx.stroke();
+        ctx.restore();
+      }
+      x+=rowWidths[i]+gap;
+    });
   });
   ctx.restore();
 }
