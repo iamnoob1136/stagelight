@@ -509,7 +509,7 @@ export default {
 
     drawWordParticles(ctx, w, h, t, p, intensity);
     drawTopline(ctx, w, h, p, cue, s, intensity);
-    drawFlowLyrics(ctx, w, h, s, p);
+    drawLyrics(ctx, w, h, s, p, intensity);
 
     // A fine progress thread: actual media time drives this, not guessed beats.
     ctx.save();
