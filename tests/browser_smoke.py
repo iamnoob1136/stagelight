@@ -182,6 +182,8 @@ def desktop_smoke(browser, base_url):
         raise AssertionError("Lyric display diagnostic: " + json.dumps(diagnostics)) from error
 
     assert page.locator("#stage").is_visible(), "Player stage did not open."
+    assert page.locator("#lyricLive").get_attribute("aria-live") == "polite", "Canvas lyrics are missing their accessible text mirror."
+    assert "First smoke lyric line" in page.locator("#lyricLive").text_content(), "Accessible lyric mirror did not update with the active line."
     assert page.locator("#scene").evaluate("(canvas) => canvas.classList.contains('on')"), "Cinematic canvas did not activate."
     scene_info = page.locator("#scene").evaluate("""canvas => {
       const ctx = canvas.getContext('2d');
@@ -280,6 +282,9 @@ def desktop_smoke(browser, base_url):
     assert page.evaluate("window.__stage.song.scene === 'scenes/zeher.js'"), "Stale recent track did not recover Zeher's custom scene."
     page.locator("#btnSettings").click()
     page.locator("#btnLibrary").click()
+    # Returning from playback preserves the previous Recent view; switch back to
+    # Discover explicitly before asserting that a catalogue-only track is visible.
+    page.locator("#navDiscover").click()
 
     # W.A.S.P. uses its own restrained flame-poster treatment within the same lyric renderer.
     wasp_card = page.locator('.card').filter(has_text="I Wanna Be Somebody").first
