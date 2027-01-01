@@ -56,7 +56,13 @@ Timing quality is classified conservatively:
 
 The music playback clock is shared by YouTube, local audio, and demo playback. Lyric-file conversion retains untimed lines when a record contains a mixture of timed and untimed lines, and labels those interpolated events as estimates.
 
-The existing Player and cinematic scene are retained. This stage is a foundation refactor; it does not yet add the Studio interface or a Hinglish selector.
+The existing Player and cinematic scene are retained. The Studio now edits source, Hinglish, and Devanagari text independently at the word level. The player script selector projects those alternatives onto the same word timeline; missing translations fall back to the source word. This keeps timestamps and styling aligned without pretending that an untranslated word has been translated.
+
+### Studio and display scripts
+
+Open **More controls → Studio** while a track is playing. Select a word to edit its source text, optional Hinglish spelling, or optional Devanagari spelling. Save the edits in this browser, then apply them to the current player. The player drawer's **Display lyrics** selector switches scripts; words without a saved alternative remain in the source script and are counted in the selector note.
+
+Alternate script text is manual in this release. Stagelight does not silently machine-translate or transliterate lyrics, and it does not send lyrics to a translation provider. Per-word alternatives retain the source word's timing and style. The source lyric remains unchanged when switching display scripts.
 
 ## Discover and library
 
@@ -85,6 +91,7 @@ The key is stored only in this browser's local storage; it is not committed to t
 - `app.js` — local Player entry point, player lifecycle, and 24fps scene loop.
 - `js/playback-clock.js` — single YouTube/local/demo playback-clock adapter.
 - `js/lyric-model.js` — canonical lyric document, script representations, and timing-quality classification.
+- `js/lyric-script.js` — non-destructive display-script projection with per-word source fallback.
 - `js/lyric-timeline.js` — LRC, LRCLIB Lyricsfile, and plain-lyric timeline conversion.
 - `js/lyricsfile.js` — LRCLIB Lyricsfile parser, retaining explicit timestamp flags.
 - `js/lyricsmatch.js` — metadata-aware lyric candidate matching.
@@ -96,4 +103,4 @@ No build step or package install is required. GitHub Pages serves the static app
 
 ## Privacy and storage
 
-Saved tracks, recent plays, per-song sync offsets, player preferences, and the optional YouTube API key are stored in this browser's local storage. They are not synced to an account or another device. LRCLIB receives lyric lookup metadata; Google receives YouTube search requests when search is used.
+Saved tracks, recent plays, per-song sync offsets, player preferences, display-script selection, Studio edits, and the optional YouTube API key are stored in this browser's local storage. They are not synced to an account or another device. LRCLIB receives lyric lookup metadata; Google receives YouTube search requests when search is used.
