@@ -168,6 +168,7 @@ def desktop_smoke(browser, base_url):
     assert 140 < seek_time < 160, f"Seek target was unexpected: {seek_time}"
 
     # 16:9 / 9:16 switching and return-to-library.
+    page.locator("#btnSettings").click()
     page.locator("#btnRatio").click()
     assert page.locator("#stage").evaluate("(node) => node.classList.contains('ratio-916')"), "9:16 ratio did not activate."
     page.locator("#btnRatio").click()
