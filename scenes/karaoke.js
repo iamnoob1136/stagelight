@@ -531,15 +531,17 @@ export function drawReferenceLyrics(ctx, w, h, frame, p) {
 
   // Spotify-inspired lyric stage: three calm phrase rows, active phrase crisp,
   // surrounding phrases visible and subdued. Retain each song's colour identity.
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, "#08090d"); bg.addColorStop(0.48, p.bg); bg.addColorStop(1, "#08090d");
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   const t = Number(frame.t) || 0;
-  const cx = w * (0.49 + Math.sin(t * 0.075) * 0.018), cy = h * 0.43;
-  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.56);
-  glow.addColorStop(0, p.accent + "66"); glow.addColorStop(0.40, p.cool + "40");
-  glow.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+  if (!frame.preserveBackground) {
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#08090d"); bg.addColorStop(0.48, p.bg); bg.addColorStop(1, "#08090d");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    const cx = w * (0.49 + Math.sin(t * 0.075) * 0.018), cy = h * 0.43;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.56);
+    glow.addColorStop(0, p.accent + "66"); glow.addColorStop(0.40, p.cool + "40");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+  }
 
   // Quiet editorial screen frame, leaving the lyric area dominant.
   ctx.save();
