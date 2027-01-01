@@ -132,7 +132,7 @@ def desktop_smoke(browser, base_url):
         timeout=10000,
     )
     page.wait_for_function(
-        "() => document.querySelector('#line')?.innerText.includes('First smoke lyric line')",
+        "() => window.__stage.cur >= 0 && document.querySelector('#line')?.textContent.includes('First smoke lyric line')",
         timeout=10000,
     )
 
