@@ -252,7 +252,7 @@ def desktop_smoke(browser, base_url):
     assert zeher_card.count() == 1, "Zeher was not added to Discover."
     zeher_card.locator(".play").click()
     wait_for_player(page)
-    page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Poison Bloom'")
+    page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Lyric Cinema'")
     assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Zeher line timing fixture was not loaded."
     assert page.evaluate("window.__stage.lines[1]?.text === 'A second synthetic test line'"), "The next lyric line was not retained for the sing-along preview."
     assert page.locator("#zeherControls").count() == 0, "Song-specific controls should not clutter the shared player."
@@ -275,7 +275,7 @@ def desktop_smoke(browser, base_url):
     page.locator("#navRecent").click()
     page.locator('.card').filter(has_text="Zeher").first.click()
     wait_for_player(page)
-    page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Poison Bloom'")
+    page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Lyric Cinema'")
     assert page.evaluate("window.__stage.song.scene === 'scenes/zeher.js'"), "Stale recent track did not recover Zeher's custom scene."
 
     # W.A.S.P. uses its own restrained flame-poster treatment within the same lyric renderer.
