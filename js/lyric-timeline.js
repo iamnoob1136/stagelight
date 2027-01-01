@@ -295,3 +295,36 @@ export function linesFromRecord(record, duration = 0) {
   if (record.plainLyrics) return linesFromPlain(record.plainLyrics, duration || record.duration || 0);
   return [];
 }
+
+/**
+ * Build a phrase window across source lines. Some providers split every
+ * word into a separate line; flattening first prevents a one-word "current
+ * line" from collapsing the sing-along display.
+ */
+export function buildSingAlongWindow(lines, lineIndex, wordIndex, before = 3, after = 7) {
+  const source = Array.isArray(lines) ? lines : [];
+  const flat = [];
+  let activeGlobal = -1;
+  for (let li = 0; li < source.length; li++) {
+    const lineWords = Array.isArray(source[li]?.words) ? source[li].words : [];
+    for (let wi = 0; wi < lineWords.length; wi++) {
+      if (li === lineIndex && wi === wordIndex) activeGlobal = flat.length;
+      flat.push({ ...lineWords[wi], lineIndex: li, wordIndex: wi });
+    }
+  }
+  if (!flat.length) return { words: [], activeIndex: -1, start: 0, end: 0 };
+  if (activeGlobal < 0) {
+    const line = source[lineIndex];
+    const time = Number.isFinite(line?.time) ? line.time : 0;
+    activeGlobal = flat.findIndex(word => Number.isFinite(word.t) && word.t >= time);
+    if (activeGlobal < 0) activeGlobal = Math.max(0, flat.length - 1);
+  }
+  const start = Math.max(0, activeGlobal - Math.max(0, before));
+  const end = Math.min(flat.length, activeGlobal + Math.max(0, after) + 1);
+  return {
+    words: flat.slice(start, end),
+    activeIndex: activeGlobal - start,
+    start,
+    end,
+  };
+}
