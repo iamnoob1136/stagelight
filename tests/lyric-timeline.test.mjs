@@ -4,6 +4,7 @@ import {
   linesFromLyricsfile,
   linesFromPlain,
   linesFromRecord,
+  buildSingAlongWindow,
 } from "../js/lyric-timeline.js";
 import { createLyricDocument } from "../js/lyric-model.js";
 
@@ -73,5 +74,21 @@ const noTimingFallback = linesFromRecord({
 }, 20);
 assert.equal(noTimingFallback.length, 1);
 assert.equal(noTimingFallback[0].hasStart, false);
+
+
+const oneWordLines = [
+  { text: "naam", words: [{ text: "naam", t: 1 }] },
+  { text: "ka", words: [{ text: "ka", t: 1.4 }] },
+  { text: "tha", words: [{ text: "tha", t: 1.8 }] },
+  { text: "utarne", words: [{ text: "utarne", t: 2.2 }] },
+  { text: "se", words: [{ text: "se", t: 2.5 }] },
+  { text: "pehle", words: [{ text: "pehle", t: 2.8 }] },
+  { text: "chadhe", words: [{ text: "chadhe", t: 3.1 }] },
+  { text: "utarne", words: [{ text: "utarne", t: 3.5 }] },
+];
+const phrase = buildSingAlongWindow(oneWordLines, 1, 0, 3, 7);
+assert.equal(phrase.words.map(word => word.text).join(" "), "naam ka tha utarne se pehle chadhe utarne");
+assert.equal(phrase.activeIndex, 1);
+assert.equal(phrase.words.length, 8);
 
 console.log("Lyric timeline tests passed.");
