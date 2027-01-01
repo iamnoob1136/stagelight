@@ -523,90 +523,73 @@ export function drawReferenceLyrics(ctx, w, h, frame, p) {
     ? (Number.isInteger(frame.singAlongActiveIndex) ? frame.singAlongActiveIndex : -1)
     : (Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1);
   const progress = clamp(Number(frame.wordProgress) || 0);
-  const currentStart = useWindow ? Math.max(0, Number(frame.singAlongCurrentLineStart) || 0) : 0;
-  const currentEnd = useWindow ? Math.max(currentStart, Number(frame.singAlongCurrentLineEnd) || words.length) : words.length;
-  const before = words.slice(0, currentStart);
-  const current = words.slice(currentStart, currentEnd);
-  const after = words.slice(currentEnd);
-
-  // Spotify-inspired lyric stage: three calm phrase rows, active phrase crisp,
-  // surrounding phrases visible and subdued. Retain each song's colour identity.
   const t = Number(frame.t) || 0;
+
+  // Keep the song's own artwork behind the lyrics; generic tracks get a calm
+  // Spotify-inspired dark gradient with a soft colour wash.
   if (!frame.preserveBackground) {
     const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, "#08090d"); bg.addColorStop(0.48, p.bg); bg.addColorStop(1, "#08090d");
+    bg.addColorStop(0, "#08090d"); bg.addColorStop(.5, p.bg); bg.addColorStop(1, "#08090d");
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-    const cx = w * (0.49 + Math.sin(t * 0.075) * 0.018), cy = h * 0.43;
-    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.56);
-    glow.addColorStop(0, p.accent + "66"); glow.addColorStop(0.40, p.cool + "40");
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+    const glow = ctx.createRadialGradient(w*.5,h*.46,0,w*.5,h*.46,Math.max(w,h)*.58);
+    glow.addColorStop(0,p.accent+"55"); glow.addColorStop(.55,p.cool+"25"); glow.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=glow; ctx.fillRect(0,0,w,h);
   }
-
-  // Quiet editorial screen frame, leaving the lyric area dominant.
-  ctx.save();
-  ctx.globalAlpha = 0.14;
-  ctx.strokeStyle = p.gold; ctx.lineWidth = Math.max(1, w / 1500);
-  const pad = Math.min(w, h) * 0.045, cut = Math.min(w, h) * 0.035;
-  ctx.beginPath();
-  ctx.moveTo(pad, pad + cut); ctx.lineTo(pad, pad); ctx.lineTo(pad + cut, pad);
-  ctx.moveTo(w-pad-cut,pad); ctx.lineTo(w-pad,pad); ctx.lineTo(w-pad,pad+cut);
-  ctx.moveTo(pad,h-pad-cut); ctx.lineTo(pad,h-pad); ctx.lineTo(pad+cut,h-pad);
-  ctx.moveTo(w-pad-cut,h-pad); ctx.lineTo(w-pad,h-pad); ctx.lineTo(w-pad,h-pad-cut);
-  ctx.stroke(); ctx.restore();
 
   if (!frame.preserveBackground) {
-    ctx.save();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "600 " + Math.max(10, h * 0.014) + "px " + SANS;
-    ctx.fillStyle = p.gold + "b0";
-    ctx.fillText((String(frame.songTitle || "") + "  /  " + String(frame.artist || "")).toUpperCase(), w * .5, h * .105, w * .8);
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font="600 "+Math.max(10,h*.014)+"px "+SANS; ctx.fillStyle=p.gold+"b0";
+    ctx.fillText((String(frame.songTitle||"")+"  /  "+String(frame.artist||"")).toUpperCase(),w*.5,h*.105,w*.8);
     ctx.restore();
   }
 
-  const family = '600 ' + Math.max(24, Math.min(h * .066, w * .072, 78)) + 'px ' + SANS;
-  const size = Math.max(24, Math.min(h * .066, w * .072, 78));
-  const maxWidth = w * .82;
-  const phraseText = list => list.map(word => String(word.text || "")).join(" ");
-  const drawPhrase = (list, y, mode) => {
-    if (!list.length) return;
-    const text = phraseText(list);
-    const fontSize = mode === "current" ? size : Math.max(18, size * .68);
-    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = (mode === "current" ? "650 " : "500 ") + fontSize + "px " + SANS;
-    const fitted = text;
-    const measured = ctx.measureText(fitted).width;
-    if (measured > maxWidth) {
-      const ratio = maxWidth / measured;
-      ctx.font = (mode === "current" ? "650 " : "500 ") + Math.max(16, fontSize * ratio) + "px " + SANS;
-    }
-    ctx.globalAlpha = mode === "current" ? 1 : mode === "before" ? .30 : .43;
-    ctx.fillStyle = mode === "current" ? p.pale : p.pale;
-    ctx.fillText(text, w * .5, y, maxWidth);
-    if (mode === "current" && active >= currentStart && active < currentEnd) {
-      // Draw a restrained progress accent beneath the active word, not a karaoke bouncing ball.
-      const localIndex = active - currentStart;
-      const beforeText = current.slice(0, localIndex).map(word => String(word.text || "")).join(" ");
-      const activeText = String(current[localIndex]?.text || "");
-      ctx.font = "650 " + size + "px " + SANS;
-      const total = ctx.measureText(text).width;
-      const left = (w-total)*.5;
-      const prefix = beforeText ? ctx.measureText(beforeText + " ").width : 0;
-      const activeWidth = ctx.measureText(activeText).width;
-      ctx.globalAlpha = .95; ctx.fillStyle = p.glow;
-      ctx.shadowColor = p.glow; ctx.shadowBlur = 13;
-      ctx.fillRect(left + prefix, y + size*.62, Math.max(2, activeWidth * progress), Math.max(2, size*.035));
-    }
-    ctx.restore();
-  };
+  if (!words.length) {
+    const fallback=String(frame.lineText||"").trim();
+    if(fallback) drawPreview(ctx,fallback,w*.5,h*.5,w*.84,Math.min(h*.06,w*.085,64),p.pale);
+    return;
+  }
 
-  const rowY = h * .48;
-  drawPhrase(before, rowY - size * 1.55, "before");
-  drawPhrase(current.length ? current : words, rowY, "current");
-  drawPhrase(after, rowY + size * 1.55, "after");
-
-  // When lyric sources return one-word lines, the current phrase remains a
-  // readable centre line while the neighbouring words form two contextual rows.
+  // One continuous phrase window: previous + current + upcoming timed words.
+  // Crucially, do NOT isolate the current source line as its own row; some
+  // providers split every spoken word into a separate source line.
+  const size=Math.max(24,Math.min(h*.066,w*.072,78));
+  const maxWidth=w*.84;
+  const layout=currentLayout(ctx,words,maxWidth,size);
+  const lineGap=layout.size*1.28;
+  const blockHeight=layout.rows.length*lineGap;
+  const top=h*.50-blockHeight*.5;
+  for(let rowIndex=0;rowIndex<layout.rows.length;rowIndex++){
+    const row=layout.rows[rowIndex];
+    const total=rowWidth(ctx,row,layout.gap);
+    let x=(w-total)*.5;
+    const y=top+layout.size*.5+rowIndex*lineGap;
+    for(const item of row){
+      const word=String(item.text||"");
+      const width=ctx.measureText(word).width;
+      const isActive=item.index===active;
+      const isPast=active>=0&&item.index<active;
+      const isFuture=active>=0&&item.index>active;
+      ctx.save();
+      ctx.font=(isActive?"700 ":"500 ")+layout.size+"px "+SANS;
+      ctx.textAlign="left";ctx.textBaseline="middle";
+      ctx.globalAlpha=isActive?1:isPast?.76:isFuture?.46:.65;
+      ctx.fillStyle=isActive?p.pale:p.pale;
+      ctx.shadowColor=isActive?p.glow:"transparent";
+      ctx.shadowBlur=isActive?14:0;
+      ctx.fillText(word,x,y);
+      if(isActive){
+        ctx.save();
+        ctx.beginPath();ctx.rect(x,y-layout.size*.70,Math.max(1,width*progress),layout.size*1.4);ctx.clip();
+        ctx.globalAlpha=1;ctx.fillStyle=p.glow;ctx.shadowColor=p.glow;ctx.shadowBlur=15;
+        ctx.fillText(word,x,y);
+        ctx.restore();
+        ctx.globalAlpha=.95;ctx.strokeStyle=p.gold;ctx.lineWidth=Math.max(1.5,layout.size*.025);
+        ctx.beginPath();ctx.moveTo(x,y+layout.size*.63);ctx.lineTo(x+width*progress,y+layout.size*.63);ctx.stroke();
+      }
+      ctx.restore();
+      x+=width+layout.gap;
+    }
+  }
 }
 
 function drawWaspLyrics(ctx, w, h, frame, p) {
