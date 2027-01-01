@@ -314,6 +314,19 @@ import { projectLyricLines } from './js/lyric-script.js';
         L?.text || '',
         state.lines[state.cur + 1]?.text || ''
       ];
+
+      // Timed lyric providers sometimes return one word per line. Build a
+      // compact sing-along window around the current line so the display
+      // keeps phrase context without changing any source timestamps.
+      const previousWords = (state.lines[state.cur - 1]?.words || []).slice(-2);
+      const currentWords = L?.words || [];
+      const followingWords = [];
+      for (let lineIndex = state.cur + 1; lineIndex < state.lines.length && previousWords.length + currentWords.length + followingWords.length < 8; lineIndex++) {
+        const remaining = 8 - previousWords.length - currentWords.length - followingWords.length;
+        followingWords.push(...(state.lines[lineIndex]?.words || []).slice(0, remaining));
+      }
+      const singAlongWords = [...previousWords, ...currentWords, ...followingWords];
+      const singAlongActiveIndex = wordIndex >= 0 ? previousWords.length + wordIndex : -1;
       const frozen = REDUCED && REDUCED.matches;
       const frame = {
         t: frozen ? 0 : t, dt: frozen ? 0 : dt,
@@ -321,7 +334,7 @@ import { projectLyricLines } from './js/lyric-script.js';
         lineIndex: state.cur, wordIndex, wordProgress,
         lineText: L?.text || '', sourceLineText: state.lyricDocument?.lines[state.cur]?.originalText || L?.originalText || L?.text || '',
         nextLine: state.lines[state.cur + 1]?.text || '',
-        words: L?.words || [], nearLines: near,
+        words: L?.words || [], singAlongWords, singAlongActiveIndex, nearLines: near,
         section, refrain: repeated, progress: p, duration: D,
         songTitle: state.song?.title || '', artist: state.song?.artist || '',
         visualTheme: state.song?.visualTheme || 'ambient',
