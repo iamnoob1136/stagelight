@@ -8,10 +8,10 @@
       "artist": "Praagya",
       "videoId": "H5rPIFJVTF4",
       "duration": 187,
-      "scene": "scenes/zeher.js",
-      "sceneName": "ZEHER · Poison Bloom",
+      "scene": "scenes/karaoke.js",
+      "sceneName": "Karaoke · Minimal",
       "accent": "#a92747",
-      "note": "lyric-responsive poison, gaze, rose, distance and scar choreography",
+      "note": "minimal two-line sing-along with left-to-right word highlighting",
       "wordSync": null
     },
     {
@@ -20,10 +20,10 @@
       "artist": "AMR8, Praagya",
       "videoId": "rCLonRvYDQY",
       "duration": 229,
-      "scene": "scenes/cinematic.js",
-      "sceneName": "Kinetic Cinema",
+      "scene": "scenes/karaoke.js",
+      "sceneName": "Karaoke · Minimal",
       "accent": "#e44765",
-      "note": "rose-toned editorial typography and cinematic transitions",
+      "note": "minimal two-line sing-along with left-to-right word highlighting",
       "wordSync": null
     },
     {
@@ -33,10 +33,10 @@
       "videoId": "nfs8NYg7yQM",
       "duration": 232,
       "lrcId": 8276851,
-      "scene": "scenes/cinematic.js",
-      "sceneName": "Kinetic Cinema",
+      "scene": "scenes/karaoke.js",
+      "sceneName": "Karaoke · Minimal",
       "accent": "#ff5a3c",
-      "note": "editorial red-on-white kinetic typography and cinematic transitions",
+      "note": "minimal two-line sing-along with left-to-right word highlighting",
       "wordSync": false
     },
     {
@@ -46,10 +46,10 @@
       "videoId": "ekr2nIex040",
       "duration": 174,
       "lrcId": 37970200,
-      "scene": "scenes/cinematic.js",
-      "sceneName": "Kinetic Cinema",
+      "scene": "scenes/karaoke.js",
+      "sceneName": "Karaoke · Minimal",
       "accent": "#ff3b6b",
-      "note": "editorial red-on-white kinetic typography and cinematic transitions",
+      "note": "minimal two-line sing-along with left-to-right word highlighting",
       "wordSync": true
     },
     {
@@ -59,10 +59,10 @@
       "videoId": "XwxLwG2_Sxk",
       "duration": 200,
       "lrcId": 8277104,
-      "scene": "scenes/cinematic.js",
-      "sceneName": "Kinetic Cinema",
+      "scene": "scenes/karaoke.js",
+      "sceneName": "Karaoke · Minimal",
       "accent": "#ff3c8c",
-      "note": "editorial red-on-white kinetic typography and cinematic transitions",
+      "note": "minimal two-line sing-along with left-to-right word highlighting",
       "wordSync": true
     }
   ]
