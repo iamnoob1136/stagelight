@@ -260,7 +260,7 @@ def desktop_smoke(browser, base_url):
     # W.A.S.P. uses its own restrained flame-poster treatment within the same lyric renderer.
     wasp_card = page.locator('.card').filter(has_text="I Wanna Be Somebody").first
     assert wasp_card.count() == 1, "W.A.S.P. was not added to Discover."
-    wasp_card.locator(".play").click()
+    wasp_card.click()
     wait_for_player(page)
     page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Cinematic' && window.__stage.song?.visualTheme === 'wasp'")
     assert page.locator("#stage").is_visible(), "W.A.S.P. visual stage did not open."
