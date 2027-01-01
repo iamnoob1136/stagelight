@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { wrapWords, classifyZeherCue, classifyWaspCue } from "../scenes/karaoke.js";
+import { wrapWords, classifyZeherCue, classifyWaspCue, flowEase, lyricWordMotion } from "../scenes/karaoke.js";
 import { classifyZeherCue as classifyDedicatedZeherCue } from "../scenes/zeher.js";
 
 const words = ["When", "you", "sing", "along", "the", "words", "should", "stay", "clear"]
@@ -31,3 +31,13 @@ console.log("W.A.S.P. poster cue tests passed.");
 assert.equal(classifyDedicatedZeherCue("Akhiyaan mili, jo panah mili"), "gaze");
 assert.equal(classifyDedicatedZeherCue("Zakhmon se hai likha"), "scars");
 console.log("Dedicated Zeher cue tests passed.");
+
+assert.equal(flowEase(0), 0);
+assert.equal(flowEase(1), 1);
+assert.ok(flowEase(0.75) > flowEase(0.5), "Line entrances should ease smoothly.");
+const enteringWord = lyricWordMotion(0.25);
+const settledWord = lyricWordMotion(1);
+assert.ok(enteringWord.opacity < settledWord.opacity, "A new word should ease into view.");
+assert.ok(enteringWord.lift > settledWord.lift, "A new word should settle vertically.");
+assert.equal(settledWord.scale, 1);
+console.log("Fluid lyric motion tests passed.");
