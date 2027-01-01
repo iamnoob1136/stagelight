@@ -516,13 +516,15 @@ export function drawFlowLyrics(ctx, w, h, frame, p) {
  * Reusable for any track with the standard frame contract.
  */
 export function drawReferenceLyrics(ctx, w, h, frame, p) {
-  const words = Array.isArray(frame.words)
-    ? frame.words.filter(word => String(word?.text ?? "").trim())
-    : [];
-  const active = Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1;
+  const useSingAlongWindow = Array.isArray(frame.singAlongWords) && frame.singAlongWords.length > 0;
+  const words = (useSingAlongWindow ? frame.singAlongWords : frame.words || [])
+    .filter(word => String(word?.text ?? "").trim());
+  const active = useSingAlongWindow
+    ? (Number.isInteger(frame.singAlongActiveIndex) ? frame.singAlongActiveIndex : -1)
+    : (Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1);
   const progress = clamp(Number(frame.wordProgress) || 0);
-  const next = String(frame.nextLine || "").trim();
-  const previous = String(frame.nearLines?.[0] || "").trim();
+  const next = useSingAlongWindow ? "" : String(frame.nextLine || "").trim();
+  const previous = useSingAlongWindow ? "" : String(frame.nearLines?.[0] || "").trim();
 
   // A restrained portrait-like colour field: no laptop mock-up or decorative UI.
   const bg = ctx.createLinearGradient(0, 0, w, h);
