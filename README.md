@@ -44,6 +44,20 @@ The Y key (or the Cinema button in More controls) cycles these modes.
 
 The 24fps renderer draws the visual scene; playback time and lyric selection continue to update on each browser animation frame.
 
+### Stage 1 foundations
+
+The Player now loads its application source from this repository rather than a pinned CDN commit. The lyric pipeline uses a canonical document model with independent original, Hinglish, and Devanagari display representations. Alternative script text is optional and never overwrites the source lyric.
+
+Timing quality is classified conservatively:
+- **Word sync** is shown only when every displayed word has an explicit start timestamp.
+- **Line sync** means every lyric line has an explicit start timestamp, while individual word positions may be estimated.
+- **Partial timing** means some events have explicit timestamps and others are estimated.
+- **Estimated** means the timeline is approximate.
+
+The music playback clock is shared by YouTube, local audio, and demo playback. Lyric-file conversion retains untimed lines when a record contains a mixture of timed and untimed lines, and labels those interpolated events as estimates.
+
+The existing Player and cinematic scene are retained. This stage is a foundation refactor; it does not yet add the Studio interface or a Hinglish selector.
+
 ## Discover and library
 
 - Search YouTube for public, embeddable music videos.
@@ -68,10 +82,13 @@ The key is stored only in this browser's local storage; it is not committed to t
 
 - `index.html` — application shell, library, and player.
 - `styles.css` — library, cinematic stage, responsive layout, and controls.
-- `app.js` — player lifecycle, lyric parsing, media clock, and 24fps scene loop.
-- `js/youtube.js` — YouTube Data API search, link parsing, and video metadata.
-- `js/lyricsfile.js` — LRCLIB line/word timestamp parser.
+- `app.js` — local Player entry point, player lifecycle, and 24fps scene loop.
+- `js/playback-clock.js` — single YouTube/local/demo playback-clock adapter.
+- `js/lyric-model.js` — canonical lyric document, script representations, and timing-quality classification.
+- `js/lyric-timeline.js` — LRC, LRCLIB Lyricsfile, and plain-lyric timeline conversion.
+- `js/lyricsfile.js` — LRCLIB Lyricsfile parser, retaining explicit timestamp flags.
 - `js/lyricsmatch.js` — metadata-aware lyric candidate matching.
+- `js/lyric-editor.js` — existing per-word lyric correction and styling overlay.
 - `scenes/cinematic.js` — 14-preset GULAAB-inspired canvas choreography.
 - `data/songs.json` — curated starter tracks.
 
