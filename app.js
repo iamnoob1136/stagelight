@@ -324,6 +324,7 @@ import { projectLyricLines } from './js/lyric-script.js';
         words: L?.words || [], nearLines: near,
         section, refrain: repeated, progress: p, duration: D,
         songTitle: state.song?.title || '', artist: state.song?.artist || '',
+        visualTheme: state.song?.visualTheme || 'ambient',
         art: el.art, accent: state.accent, playing: isPlaying(),
         timingQuality: state.lyricDocument?.timing?.quality || 'none',
       };
