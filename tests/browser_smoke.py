@@ -278,6 +278,8 @@ def desktop_smoke(browser, base_url):
     wait_for_player(page)
     page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Lyric Cinema'")
     assert page.evaluate("window.__stage.song.scene === 'scenes/zeher.js'"), "Stale recent track did not recover Zeher's custom scene."
+    page.locator("#btnSettings").click()
+    page.locator("#btnLibrary").click()
 
     # W.A.S.P. uses its own restrained flame-poster treatment within the same lyric renderer.
     wasp_card = page.locator('.card').filter(has_text="I Wanna Be Somebody").first
