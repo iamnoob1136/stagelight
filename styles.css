@@ -388,3 +388,29 @@
 
 /* Accessible text mirror for the canvas-rendered lyric stage. */
 .sr-only { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+
+
+/* Stage 2 — editorial collection surface */
+.collection-head { max-width:1400px; margin:58px auto 0; display:flex; align-items:flex-end; justify-content:space-between; gap:20px; padding-bottom:18px; border-bottom:1px solid rgba(255,255,255,.10); }
+.collection-eyebrow { margin:0 0 9px !important; color:var(--c1) !important; font-size:10px !important; font-weight:800; letter-spacing:.19em; }
+.collection-head h2 { margin:0; font-size:clamp(23px,2.4vw,32px); letter-spacing:-.045em; line-height:1.05; }
+.collection-head #collectionDescription { margin:8px 0 0; color:rgba(255,255,255,.48); font-size:13px; }
+.collection-count { display:flex; align-items:baseline; gap:8px; color:rgba(255,255,255,.4); font-size:9px; letter-spacing:.16em; font-weight:800; white-space:nowrap; }
+.collection-count strong { color:#fff; font-size:24px; letter-spacing:-.05em; font-weight:650; font-variant-numeric:tabular-nums; }
+#grid { margin-top:22px; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:18px; }
+.card { border-radius:18px; background:linear-gradient(155deg,rgba(255,255,255,.065),rgba(255,255,255,.025)); border-color:rgba(255,255,255,.085); box-shadow:0 16px 48px rgba(0,0,0,.22); }
+.card:hover { transform:translateY(-4px); border-color:rgba(255,255,255,.22); box-shadow:0 22px 56px rgba(0,0,0,.32); }
+.card .thumb { aspect-ratio:16/9; }
+.card .thumb:after { background:linear-gradient(180deg,rgba(0,0,0,.04) 20%,rgba(0,0,0,.68) 100%); }
+.card .pill { font-size:9px; letter-spacing:.11em; }
+.card .cmeta { padding:16px 16px 17px; min-height:92px; }
+.card .cmeta h3 { font-size:16px; letter-spacing:-.025em; }
+.card .cmeta p { font-size:11px; color:rgba(255,255,255,.5); }
+.card .scene { font-size:9px; letter-spacing:.1em; }
+@media (max-width:720px) {
+  .collection-head { margin-top:38px; padding-bottom:14px; }
+  .collection-head h2 { font-size:24px; }
+  .collection-count { gap:5px; }
+  .collection-count strong { font-size:20px; }
+  #grid { gap:14px; }
+}
