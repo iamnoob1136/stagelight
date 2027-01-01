@@ -3,6 +3,19 @@
   "updated": "2027-01-01",
   "songs": [
     {
+      "id": "wasp-somebody",
+      "title": "I Wanna Be Somebody",
+      "artist": "W.A.S.P.",
+      "videoId": "LA3ID178XLE",
+      "duration": 223,
+      "scene": "scenes/karaoke.js",
+      "sceneName": "Karaoke · Flame Poster",
+      "accent": "#f05a19",
+      "note": "retro flame poster motion design with lyric-synced karaoke",
+      "wordSync": null,
+      "visualTheme": "wasp"
+    },
+    {
       "id": "zeher",
       "title": "Zeher",
       "artist": "Praagya",
