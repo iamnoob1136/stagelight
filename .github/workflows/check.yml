@@ -44,6 +44,8 @@ jobs:
         run: node tests/karaoke-scene.test.mjs
       - name: Test lyric timeline timing integrity
         run: node tests/lyric-timeline.test.mjs
+      - name: Test phrase-aware lyric grouping
+        run: node --test tests/phrase-engine.test.mjs
       - name: Test shared playback clock
         run: node tests/playback-clock.test.mjs
       - name: Install browser test runtime

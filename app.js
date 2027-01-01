@@ -14,7 +14,7 @@ import { projectLyricLines } from './js/lyric-script.js';
     art: $('#art'), canvas: $('#scene'), syncQuality: $('#syncQuality'),
     lyricScript: $('#lyricScript'), lyricScriptNote: $('#lyricScriptNote'),
     clockDate: $('#clockDate'), clockTime: $('#clockTime'),
-    line: $('#line'), nextline: $('#nextline'), status: $('#status'),
+    line: $('#line'), nextline: $('#nextline'), lyricLive: $('#lyricLive'), status: $('#status'),
     hud: $('#hud'), hudTime: $('#hudTime'), nowplaying: $('#nowplaying'),
     progress: $('#progress'), progressFill: $('#progressFill'),
     starweb: $('#starweb'), toast: $('#toast'), help: $('#help'),
@@ -78,6 +78,7 @@ import { projectLyricLines } from './js/lyric-script.js';
     if (i < 0) {
       el.line.innerHTML = '';
       el.nextline.textContent = state.lines[0] ? state.lines[0].text : '';
+      if (el.lyricLive) el.lyricLive.textContent = state.lines[0] ? 'Coming up: ' + state.lines[0].text : 'No lyrics available yet.';
       return;
     }
     const L = state.lines[i];
@@ -103,6 +104,9 @@ import { projectLyricLines } from './js/lyric-script.js';
     void el.line.offsetWidth;
     el.line.classList.add('in');
     el.nextline.textContent = state.lines[i + 1] ? state.lines[i + 1].text : '';
+    // Keep a semantic text mirror for screen readers; update once per lyric line,
+    // not on every animation frame or word-progress tick.
+    if (el.lyricLive) el.lyricLive.textContent = L.text + (state.lines[i + 1] ? '. Next: ' + state.lines[i + 1].text : '');
 
     // stars: scatter the words once, deterministically, and clear the web
     starDrawn = [];
@@ -661,6 +665,12 @@ import { projectLyricLines } from './js/lyric-script.js';
     state.songs = list;
     el.grid.innerHTML = '';
     el.count.textContent = String(list.length);
+    const collectionCount = $('#collectionCount');
+    if (collectionCount) collectionCount.textContent = String(list.length).padStart(2, '0');
+    const collectionDescription = $('#collectionDescription');
+    if (collectionDescription) collectionDescription.textContent = state.view === 'discover'
+      ? 'Hand-picked tracks, each with a visual world of its own.'
+      : state.view === 'library' ? 'Your saved soundtrack, ready when you are.' : 'Your listening history, picked up right where you left it.';
 
     for (const s of list) {
       const saved = isSaved(s);

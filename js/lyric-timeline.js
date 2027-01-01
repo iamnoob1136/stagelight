@@ -301,30 +301,58 @@ export function linesFromRecord(record, duration = 0) {
  * word into a separate line; flattening first prevents a one-word "current
  * line" from collapsing the sing-along display.
  */
-export function buildSingAlongWindow(lines, lineIndex, wordIndex, before = 3, after = 7) {
-  const source = Array.isArray(lines) ? lines : [];
+/**
+ * Group timed words into readable musical/linguistic phrases.
+ * Punctuation, long silences and a hard word limit form boundaries. Provider
+ * line breaks alone do not: LRCLIB sometimes emits one word per source line.
+ */
+export function groupLyricPhrases(lines, { pause = 1.15, maxWords = 12 } = {}) {
   const flat = [];
-  let activeGlobal = -1;
-  for (let li = 0; li < source.length; li++) {
-    const lineWords = Array.isArray(source[li]?.words) ? source[li].words : [];
-    for (let wi = 0; wi < lineWords.length; wi++) {
-      if (li === lineIndex && wi === wordIndex) activeGlobal = flat.length;
-      flat.push({ ...lineWords[wi], lineIndex: li, wordIndex: wi });
-    }
+  (Array.isArray(lines) ? lines : []).forEach((line, lineIndex) => {
+    (Array.isArray(line?.words) ? line.words : []).forEach((word, wordIndex) => {
+      const text = String(word?.text || "").trim();
+      if (text) flat.push({ ...word, text, lineIndex, wordIndex });
+    });
+  });
+  const phrases = [];
+  let current = [];
+  const finish = () => {
+    if (!current.length) return;
+    phrases.push({ index: phrases.length, words: current, start: current[0].t, end: current[current.length - 1].end ?? current[current.length - 1].t });
+    current = [];
+  };
+  for (const word of flat) {
+    const previous = current[current.length - 1];
+    const gap = previous && Number.isFinite(previous.t) && Number.isFinite(word.t)
+      ? word.t - (Number.isFinite(previous.end) ? previous.end : previous.t) : 0;
+    if (previous && (/[.!?…]["')\]]?$/.test(previous.text) || gap > pause || current.length >= Math.max(2, maxWords))) finish();
+    current.push(word);
   }
-  if (!flat.length) return { words: [], activeIndex: -1, start: 0, end: 0 };
+  finish();
+  return phrases;
+}
+
+export function buildSingAlongWindow(lines, lineIndex, wordIndex) {
+  const phrases = groupLyricPhrases(lines);
+  const flat = phrases.flatMap(phrase => phrase.words.map(word => ({ ...word, phraseIndex: phrase.index })));
+  if (!flat.length) return { words: [], activeIndex: -1, start: 0, end: 0, phraseIndex: -1 };
+  let activeGlobal = flat.findIndex(word => word.lineIndex === lineIndex && word.wordIndex === wordIndex);
   if (activeGlobal < 0) {
-    const line = source[lineIndex];
-    const time = Number.isFinite(line?.time) ? line.time : 0;
+    const time = Number.isFinite(lines?.[lineIndex]?.time) ? lines[lineIndex].time : 0;
     activeGlobal = flat.findIndex(word => Number.isFinite(word.t) && word.t >= time);
-    if (activeGlobal < 0) activeGlobal = Math.max(0, flat.length - 1);
+    if (activeGlobal < 0) activeGlobal = flat.length - 1;
   }
-  const start = Math.max(0, activeGlobal - Math.max(0, before));
-  const end = Math.min(flat.length, activeGlobal + Math.max(0, after) + 1);
+  const active = flat[activeGlobal];
+  const phrase = phrases[active.phraseIndex];
+  const start = flat.findIndex(word => word.phraseIndex === phrase.index);
+  const end = start + phrase.words.length;
   return {
     words: flat.slice(start, end),
     activeIndex: activeGlobal - start,
     start,
     end,
+    phraseIndex: phrase.index,
+    phraseStart: phrase.start,
+    phraseEnd: phrase.end,
   };
 }
