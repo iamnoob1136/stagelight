@@ -1343,6 +1343,12 @@ import { projectLyricLines } from './js/lyric-script.js';
   if (!['auto','minimal','kinetic'].includes(state.cinemaMode)) state.cinemaMode = 'auto';
   $('#btnStyle').textContent = 'Cinema: ' + state.cinemaMode[0].toUpperCase() + state.cinemaMode.slice(1);
   $('#btnShuffle').classList.toggle('on', state.shuffle);
+  // A saved portrait layout is useful on phones, but should not trap a laptop
+  // in a narrow vertical stage. Keep manual ratio switching available after boot.
+  const desktopPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (desktopPointer && LS.get('ls_ratio') === '916') {
+    LS.set('ls_ratio', '16');
+  }
   if (LS.get('ls_ratio') === '916') {
     el.stage.classList.add('ratio-916');
     el.stage.classList.remove('ratio-16');
