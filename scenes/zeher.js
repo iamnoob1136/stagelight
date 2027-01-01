@@ -422,7 +422,7 @@ export default {
     const bass = clamp(Number(s.bass) || 0);
     const look = ["auto", "crimson", "gold", "moonlight"].includes(s.zeherLook) ? s.zeherLook : "auto";
     const intensity = clamp((Number(s.zeherIntensity) || 78) / 100, 0.35, 1.35);
-    const cue = classifyZeherCue(s.lineText);
+    const cue = classifyZeherCue(s.sourceLineText || s.lineText);
     const p = paletteFor(look, cue);
     const lineChanged = s.lineIndex !== lastLine;
     const wordChanged = s.wordIndex !== lastWord;
