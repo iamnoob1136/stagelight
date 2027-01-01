@@ -54,3 +54,29 @@
   .script-control { grid-template-columns: 1fr; gap: 7px; }
   .script-control p { grid-column: 1; }
 }
+
+
+/* Zeher bespoke scene controls */
+.zeher-controls {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(221,173,121,.34);
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(105,24,42,.22), rgba(255,255,255,.035));
+}
+.zeher-control-head { grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.zeher-control-head span:first-child { color:#efc18e; font-size:10px; font-weight:850; letter-spacing:.15em; }
+.zeher-control-tag { color:rgba(255,255,255,.43); font-size:9px; letter-spacing:.1em; }
+.zeher-controls > label, .zeher-intensity-row label { color:rgba(255,255,255,.66); font-size:11px; align-self:center; }
+.zeher-controls select {
+  grid-column:1 / -1; width:100%; min-height:38px; padding:8px 10px;
+  color:#fff; background:rgba(0,0,0,.5); border:1px solid rgba(221,173,121,.28); border-radius:9px;
+}
+.zeher-controls option { color:#111; }
+.zeher-intensity-row { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; }
+.zeher-intensity-row output { color:#efc18e; font-size:11px; font-variant-numeric:tabular-nums; }
+.zeher-controls input[type="range"] { grid-column:1 / -1; width:100%; accent-color:#d94a62; }
+.zeher-controls p { grid-column:1 / -1; margin:0; color:rgba(255,255,255,.47); font-size:10px; line-height:1.45; }
