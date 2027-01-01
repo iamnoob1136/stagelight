@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { wrapWords, classifyZeherCue, classifyWaspCue } from "../scenes/karaoke.js";
+import { classifyZeherCue as classifyDedicatedZeherCue } from "../scenes/zeher.js";
 
 const words = ["When", "you", "sing", "along", "the", "words", "should", "stay", "clear"]
   .map(text => ({ text }));
@@ -26,3 +27,7 @@ assert.equal(classifyWaspCue("I want to be somebody"), "identity");
 assert.equal(classifyWaspCue("I see the fire and flame"), "flare");
 assert.equal(classifyWaspCue("I rise up high"), "rise");
 console.log("W.A.S.P. poster cue tests passed.");
+
+assert.equal(classifyDedicatedZeherCue("Akhiyaan mili, jo panah mili"), "gaze");
+assert.equal(classifyDedicatedZeherCue("Zakhmon se hai likha"), "scars");
+console.log("Dedicated Zeher cue tests passed.");
