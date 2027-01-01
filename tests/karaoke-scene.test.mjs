@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { wrapWords } from "../scenes/karaoke.js";
+import { wrapWords, classifyZeherCue } from "../scenes/karaoke.js";
 
 const words = ["When", "you", "sing", "along", "the", "words", "should", "stay", "clear"]
   .map(text => ({ text }));
@@ -14,4 +14,10 @@ assert.deepEqual(rows.flat().map(word => word.index), words.map((_, index) => in
 const oneLine = wrapWords([{ text: "Sing" }, { text: "along" }], 200, text => text.length * 8, 8);
 assert.equal(oneLine.length, 1, "Short lyrics should stay on one line.");
 
-console.log("Minimal karaoke layout tests passed.");
+
+assert.equal(classifyZeherCue("Akhiyaan mili, jo panah mili"), "gaze");
+assert.equal(classifyZeherCue("Tu pila, haath se jaam bana"), "poison");
+assert.equal(classifyZeherCue("Meri jaan, door tu jaaye"), "distance");
+assert.equal(classifyZeherCue("Zakhmon se hai likha"), "scars");
+
+console.log("Minimal karaoke layout and Zeher theme tests passed.");
