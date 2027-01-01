@@ -12,7 +12,8 @@
       "sceneName": "Karaoke · Minimal",
       "accent": "#a92747",
       "note": "minimal two-line sing-along with left-to-right word highlighting",
-      "wordSync": null
+      "wordSync": null,
+      "visualTheme": "zeher"
     },
     {
       "id": "gulaab",
