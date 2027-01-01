@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { wrapWords, classifyZeherCue } from "../scenes/karaoke.js";
+import { wrapWords, classifyZeherCue, classifyWaspCue } from "../scenes/karaoke.js";
 
 const words = ["When", "you", "sing", "along", "the", "words", "should", "stay", "clear"]
   .map(text => ({ text }));
@@ -21,3 +21,8 @@ assert.equal(classifyZeherCue("Meri jaan, door tu jaaye"), "distance");
 assert.equal(classifyZeherCue("Zakhmon se hai likha"), "scars");
 
 console.log("Minimal karaoke layout and Zeher theme tests passed.");
+
+assert.equal(classifyWaspCue("I want to be somebody"), "identity");
+assert.equal(classifyWaspCue("I see the fire and flame"), "flare");
+assert.equal(classifyWaspCue("I rise up high"), "rise");
+console.log("W.A.S.P. poster cue tests passed.");
