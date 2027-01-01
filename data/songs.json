@@ -1,7 +1,19 @@
 {
   "version": 1,
-  "updated": "2026-12-30",
+  "updated": "2027-01-01",
   "songs": [
+    {
+      "id": "zeher",
+      "title": "Zeher",
+      "artist": "Praagya",
+      "videoId": "H5rPIFJVTF4",
+      "duration": 187,
+      "scene": "scenes/zeher.js",
+      "sceneName": "ZEHER · Poison Bloom",
+      "accent": "#a92747",
+      "note": "lyric-responsive poison, gaze, rose, distance and scar choreography",
+      "wordSync": null
+    },
     {
       "id": "gulaab",
       "title": "GULAAB",
