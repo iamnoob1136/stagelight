@@ -131,10 +131,34 @@ def desktop_smoke(browser, base_url):
         "() => document.querySelector('#syncQuality')?.dataset.quality === 'line'",
         timeout=10000,
     )
-    page.wait_for_function(
-        "() => window.__stage.cur >= 0 && document.querySelector('#line')?.textContent.includes('First smoke lyric line')",
-        timeout=10000,
-    )
+    try:
+        page.wait_for_function(
+            "() => window.__stage.cur >= 0 && document.querySelector('#line')?.textContent.includes('First smoke lyric line')",
+            timeout=10000,
+        )
+    except PlaywrightTimeoutError as error:
+        diagnostics = page.evaluate("""() => {
+          const state = window.__stage;
+          return {
+            mode: state?.mode,
+            started: state?.started,
+            ytReady: state?.ytReady,
+            currentTime: state?.yt?.getCurrentTime?.(),
+            offset: state?.offset,
+            activeLine: state?.cur,
+            style: state?.style,
+            timingQuality: state?.lyricDocument?.timing,
+            lines: state?.lines?.slice(0, 3).map(line => ({
+              time: line.time, end: line.end, hasStart: line.hasStart,
+              text: line.text, words: line.words?.map(word => ({ text: word.text, t: word.t, hasStart: word.hasStart }))
+            })),
+            renderedText: document.querySelector('#line')?.textContent,
+            renderedHtml: document.querySelector('#line')?.innerHTML,
+            syncLabel: document.querySelector('#syncQuality')?.textContent,
+            status: document.querySelector('#status')?.textContent
+          };
+        }""")
+        raise AssertionError("Lyric display diagnostic: " + json.dumps(diagnostics)) from error
 
     assert page.locator("#stage").is_visible(), "Player stage did not open."
     assert page.locator("#scene").evaluate("(canvas) => canvas.classList.contains('on')"), "Cinematic canvas did not activate."
