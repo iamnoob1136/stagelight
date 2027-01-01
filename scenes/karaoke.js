@@ -82,6 +82,65 @@ function paletteFor(accent, theme) {
   };
 }
 
+let lastRenderedLine = -999;
+let lineEnteredAt = 0;
+
+export function flowEase(value) {
+  const x = clamp(value);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+export function lyricWordMotion(progress) {
+  const eased = flowEase(progress);
+  return { opacity: eased, lift: (1 - eased) * 18, scale: 0.94 + eased * 0.06 };
+}
+
+function drawFlowField(ctx, w, h, t, p, energy = 0) {
+  const min = Math.min(w, h);
+  ctx.save();
+  // Three slow silk-like ribbons drift behind the lyric plane.
+  for (let i = 0; i < 3; i++) {
+    const phase = t * (0.11 + i * 0.025) + i * 2.1;
+    const y = h * (0.29 + i * 0.18);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.08, y + Math.sin(phase) * h * 0.035);
+    ctx.bezierCurveTo(
+      w * 0.22, y - h * (0.15 + 0.025 * Math.sin(phase * 0.8)),
+      w * 0.68, y + h * (0.14 + 0.02 * Math.cos(phase)),
+      w * 1.08, y - Math.sin(phase * 0.7) * h * 0.05
+    );
+    ctx.strokeStyle = i === 1 ? p.glow + "28" : p.accent + "20";
+    ctx.lineWidth = min * (0.055 + energy * 0.012);
+    ctx.lineCap = "round";
+    ctx.shadowColor = p.glow;
+    ctx.shadowBlur = min * 0.075;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = p.pale + "16";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // A few connected points drift as a quiet visual score, never competing with lyrics.
+  const points = [];
+  for (let i = 0; i < 7; i++) {
+    const x = w * (0.13 + i * 0.125) + Math.sin(t * 0.16 + i * 1.8) * w * 0.018;
+    const y = h * (0.18 + (i % 3) * 0.13) + Math.cos(t * 0.13 + i) * h * 0.022;
+    points.push([x, y]);
+  }
+  ctx.globalAlpha = 0.32;
+  ctx.strokeStyle = p.gold + "65";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.stroke();
+  points.forEach(([x, y], i) => {
+    ctx.fillStyle = i % 2 ? p.glow : p.pale;
+    ctx.beginPath(); ctx.arc(x, y, i === 3 ? 2.5 : 1.5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+}
+
 function drawAtmosphere(ctx, w, h, t, p, accent) {
   const bg = ctx.createLinearGradient(0, 0, w * 0.9, h);
   bg.addColorStop(0, p.bg); bg.addColorStop(0.5, p.mid); bg.addColorStop(1, p.ink);
@@ -376,6 +435,79 @@ function drawCurrentRow(ctx, row, canvasWidth, y, size, gap, activeIndex, progre
   ctx.globalAlpha = 1;
 }
 
+function drawFlowLyrics(ctx, w, h, frame, p) {
+  const words = Array.isArray(frame.words) ? frame.words.filter(word => String(word?.text ?? "").length) : [];
+  const next = String(frame.nextLine || "").trim();
+  if (!words.length) {
+    drawPreview(ctx, String(frame.lineText || " "), w * 0.5, h * 0.69, w * 0.82, Math.min(h * 0.055, 44), p.pale);
+    if (next) drawPreview(ctx, next, w * 0.5, h * 0.79, w * 0.82, Math.min(h * 0.028, 22), p.gold);
+    return;
+  }
+
+  const lineIndex = Number.isInteger(frame.lineIndex) ? frame.lineIndex : 0;
+  if (lineIndex !== lastRenderedLine) {
+    lastRenderedLine = lineIndex;
+    lineEnteredAt = Number(frame.t) || 0;
+  }
+  const transition = flowEase(clamp(((Number(frame.t) || 0) - lineEnteredAt) / 0.34));
+  const maxWidth = w * 0.84;
+  const preferred = Math.max(18, Math.min(h * 0.066, w * 0.055, 70));
+  const layout = currentLayout(ctx, words, maxWidth, preferred);
+  const lineGap = layout.size * 1.2;
+  const currentHeight = layout.size + (layout.rows.length - 1) * lineGap;
+  const previewSize = Math.max(14, Math.min(h * 0.03, layout.size * 0.46));
+  const previewSpace = next ? previewSize * 1.7 : 0;
+  const blockHeight = currentHeight + previewSpace;
+  const top = h * 0.69 - blockHeight * 0.5;
+  const active = Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1;
+  const wordProgress = clamp(Number(frame.wordProgress) || 0);
+
+  ctx.save();
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  layout.rows.forEach((row, rowIndex) => {
+    const total = rowWidth(ctx, row, layout.gap);
+    let x = w * 0.5 - total * 0.5;
+    const y = top + layout.size * 0.5 + rowIndex * lineGap + (1 - transition) * 12;
+    for (const item of row) {
+      const width = ctx.measureText(item.text).width;
+      const isActive = item.index === active;
+      const isPast = active >= 0 && item.index < active;
+      const entrance = isActive ? flowEase(wordProgress) : isPast ? 1 : 0.9;
+      const opacity = transition * (isPast ? 0.94 : isActive ? 0.72 + entrance * 0.28 : 0.52);
+      ctx.globalAlpha = opacity;
+      ctx.font = (isActive ? "600 " : "500 ") + layout.size + "px " + SANS;
+      ctx.fillStyle = p.pale;
+      ctx.shadowColor = isActive ? p.glow : "transparent";
+      ctx.shadowBlur = isActive ? 10 + 10 * entrance : 0;
+      const lift = isActive ? (1 - entrance) * 4 : 0;
+      ctx.fillText(item.text, x, y + lift);
+      if (isActive) {
+        const sweep = clamp(wordProgress);
+        const gradient = ctx.createLinearGradient(x, y, x + width, y);
+        gradient.addColorStop(0, p.glow);
+        gradient.addColorStop(Math.max(0.01, sweep), p.glow);
+        gradient.addColorStop(Math.min(1, sweep + 0.01), p.pale);
+        gradient.addColorStop(1, p.pale);
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y - layout.size * 0.72, width, layout.size * 1.44); ctx.clip();
+        ctx.globalAlpha = transition; ctx.fillStyle = gradient; ctx.shadowColor = p.glow; ctx.shadowBlur = 13;
+        ctx.fillText(item.text, x, y + lift); ctx.restore();
+        ctx.save(); ctx.globalAlpha = 0.72; ctx.strokeStyle = p.glow; ctx.lineWidth = Math.max(1, layout.size * 0.025);
+        ctx.beginPath(); ctx.moveTo(x, y + layout.size * 0.58); ctx.lineTo(x + width * sweep, y + layout.size * 0.58); ctx.stroke(); ctx.restore();
+      }
+      x += width + layout.gap;
+    }
+  });
+  ctx.restore();
+
+  if (next) {
+    const nextY = top + currentHeight + previewSize;
+    ctx.save(); ctx.globalAlpha = 0.48 * transition; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = p.gold; ctx.font = '400 ' + previewSize + 'px ' + SERIF;
+    ctx.fillText(next, w * 0.5, nextY, maxWidth);
+    ctx.restore();
+  }
+}
+
 function drawWaspLyrics(ctx, w, h, frame, p) {
   const words = Array.isArray(frame.words) ? frame.words.filter(word => String(word?.text ?? "").length) : [];
   if (!words.length) return;
@@ -427,7 +559,7 @@ function drawPreview(ctx, text, x, y, maxWidth, size, color) {
 export default {
   name: "Karaoke · Cinematic",
   minimal: true,
-  init() {},
+  init() { lastRenderedLine = -999; lineEnteredAt = 0; },
 
   draw(ctx, width, height, frame) {
     const theme = frame.visualTheme === "zeher" ? "zeher" : frame.visualTheme === "wasp" ? "wasp" : "ambient";
@@ -441,6 +573,7 @@ export default {
       return;
     }
     drawAtmosphere(ctx, width, height, t, palette, accent);
+    if (theme !== "zeher") drawFlowField(ctx, width, height, t, palette, Number(frame.bass) || 0);
 
     const cue = theme === "zeher" ? classifyZeherCue(frame.sourceLineText || frame.lineText) : "ambient";
     if (cue === "gaze") drawGaze(ctx, width, height, t, palette);
@@ -451,32 +584,10 @@ export default {
     else drawAmbientHalo(ctx, width, height, t, palette);
 
     drawHeader(ctx, width, height, frame, palette);
+    drawFlowLyrics(ctx, width, height, frame, palette);
+
     const words = Array.isArray(frame.words) ? frame.words.filter(word => String(word?.text ?? "").length) : [];
     if (!words.length) return;
-
-    const maxWidth = width * 0.86;
-    const preferredSize = Math.min(height * 0.064, width * 0.057, 68);
-    const layout = currentLayout(ctx, words, maxWidth, Math.max(16, preferredSize));
-    const lineGap = layout.size * 1.22;
-    const currentHeight = layout.size + (layout.rows.length - 1) * lineGap;
-    const previewText = String(frame.nextLine || "").trim();
-    const previewSize = Math.max(13, Math.min(25, layout.size * 0.50));
-    const previewSpace = previewText ? previewSize * 1.65 : 0;
-    const blockHeight = currentHeight + previewSpace;
-    const top = height * 0.68 - blockHeight * 0.5;
-
-    layout.rows.forEach((row, index) => {
-      const y = top + layout.size * 0.5 + index * lineGap;
-      drawCurrentRow(ctx, row, width, y, layout.size, layout.gap,
-        Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1,
-        Number(frame.wordProgress) || 0, palette.glow, palette.pale);
-    });
-
-    // The next line stays visible even when the current line wraps to two rows.
-    if (previewText) {
-      const previewY = top + currentHeight + previewSize * 0.96;
-      drawPreview(ctx, previewText, width * 0.5, previewY, maxWidth, previewSize, palette.pale);
-    }
 
     ctx.save();
     ctx.fillStyle = palette.gold + "5b";
