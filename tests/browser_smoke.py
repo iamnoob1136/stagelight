@@ -147,6 +147,7 @@ def desktop_smoke(browser, base_url):
     # Launch the real Player with a deterministic mocked YouTube API.
     page.locator('.card').filter(has_text="GULAAB").first.locator(".play").click()
     wait_for_player(page)
+    page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Minimal' && window.__stage.scene.minimal === true")
     page.wait_for_function(
         "() => document.querySelector('#syncQuality')?.dataset.quality === 'line'",
         timeout=10000,
@@ -251,15 +252,10 @@ def desktop_smoke(browser, base_url):
     assert zeher_card.count() == 1, "Zeher was not added to Discover."
     zeher_card.locator(".play").click()
     wait_for_player(page)
-    page.wait_for_function("() => window.__stage.scene?.name === 'ZEHER · Poison Bloom'")
+    page.wait_for_function("() => window.__stage.scene?.name === 'Karaoke · Minimal' && window.__stage.scene.minimal === true")
     assert page.locator("#syncQuality").get_attribute("data-quality") == "line", "Zeher line timing fixture was not loaded."
-    page.locator("#btnSettings").click()
-    assert page.locator("#zeherControls").is_visible(), "Zeher visual controls did not appear for this track."
-    page.locator("#zeherLook").select_option("gold")
-    page.locator("#zeherIntensity").evaluate("(el) => { el.value = '96'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
-    page.wait_for_function("() => window.__stage.zeherLook === 'gold' && window.__stage.zeherIntensity === 96")
-    assert page.locator("#zeherIntensityValue").text_content() == "96%", "Intensity label did not update."
-    page.locator("#btnCloseSettings").click()
+    assert page.evaluate("window.__stage.lines[1]?.text === 'A second synthetic test line'"), "The next lyric line was not retained for the sing-along preview."
+    assert page.locator("#zeherControls").count() == 0, "Song-specific controls should not clutter the shared player.";
 
     assert not page_errors, "Uncaught browser errors: " + "; ".join(page_errors)
     context.close()
