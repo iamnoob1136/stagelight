@@ -324,7 +324,7 @@ function drawWaspPoster(ctx, w, h, t, p, cue) {
   ctx.strokeRect(w * 0.035, h * 0.022, w * 0.93, h * 0.956);
   ctx.restore();
 }
-\nfunction drawHeader(ctx, w, h, frame, p) {
+function drawHeader(ctx, w, h, frame, p) {
   const artist = String(frame.artist || "").toUpperCase(), title = String(frame.songTitle || "").toUpperCase();
   ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillStyle = p.gold + "dc"; ctx.font = '600 ' + Math.max(9, h * 0.017) + 'px ' + SANS;
