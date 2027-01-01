@@ -67,7 +67,8 @@ function paletteFor(accent, theme) {
       bg: "#10070d", mid: "#39131f", ink: "#08070a",
       accent: "#b52d50", glow: "#e34b6b", gold: "#d8ad79", pale: "#f5e9df", cool: "#6c263c",
     };
-  }\n  if (theme === "wasp") {
+  }
+  if (theme === "wasp") {
     return {
       bg: "#171b16", mid: "#393322", ink: "#100f0d",
       accent: "#f05a19", glow: "#ff7b22", gold: "#f0d69b", pale: "#fff0c8", cool: "#6b3925",
