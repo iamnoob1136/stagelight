@@ -84,6 +84,7 @@ function paletteFor(accent, theme) {
 
 let lastRenderedLine = -999;
 let lineEnteredAt = 0;
+export function resetFlowLyrics() { lastRenderedLine = -999; lineEnteredAt = 0; }
 
 export function flowEase(value) {
   const x = clamp(value);
@@ -435,7 +436,7 @@ function drawCurrentRow(ctx, row, canvasWidth, y, size, gap, activeIndex, progre
   ctx.globalAlpha = 1;
 }
 
-function drawFlowLyrics(ctx, w, h, frame, p) {
+export function drawFlowLyrics(ctx, w, h, frame, p) {
   const words = Array.isArray(frame.words) ? frame.words.filter(word => String(word?.text ?? "").length) : [];
   const next = String(frame.nextLine || "").trim();
   if (!words.length) {
@@ -559,7 +560,7 @@ function drawPreview(ctx, text, x, y, maxWidth, size, color) {
 export default {
   name: "Karaoke · Cinematic",
   minimal: true,
-  init() { lastRenderedLine = -999; lineEnteredAt = 0; },
+  init() { resetFlowLyrics(); },
 
   draw(ctx, width, height, frame) {
     const theme = frame.visualTheme === "zeher" ? "zeher" : frame.visualTheme === "wasp" ? "wasp" : "ambient";
@@ -569,7 +570,7 @@ export default {
       const waspCue = classifyWaspCue(frame.sourceLineText || frame.lineText);
       drawWaspPoster(ctx, width, height, t, palette, waspCue);
       drawHeader(ctx, width, height, frame, palette);
-      drawWaspLyrics(ctx, width, height, frame, palette);
+      drawFlowLyrics(ctx, width, height, frame, palette);
       return;
     }
     drawAtmosphere(ctx, width, height, t, palette, accent);
