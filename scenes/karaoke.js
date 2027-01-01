@@ -509,6 +509,131 @@ export function drawFlowLyrics(ctx, w, h, frame, p) {
   }
 }
 
+
+/**
+ * Full-screen lyric composition inspired by the supplied reference:
+ * artwork is atmospheric, while timed lyrics remain the unmistakable focus.
+ * Reusable for any track with the standard frame contract.
+ */
+export function drawReferenceLyrics(ctx, w, h, frame, p) {
+  const words = Array.isArray(frame.words)
+    ? frame.words.filter(word => String(word?.text ?? "").trim())
+    : [];
+  const active = Number.isInteger(frame.wordIndex) ? frame.wordIndex : -1;
+  const progress = clamp(Number(frame.wordProgress) || 0);
+  const next = String(frame.nextLine || "").trim();
+  const previous = String(frame.nearLines?.[0] || "").trim();
+
+  // A restrained portrait-like colour field: no laptop mock-up or decorative UI.
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, "#08090d");
+  bg.addColorStop(0.48, p.bg);
+  bg.addColorStop(1, "#08090d");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+  const t = Number(frame.t) || 0;
+  const cx = w * (0.49 + Math.sin(t * 0.075) * 0.018);
+  const cy = h * 0.43;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.56);
+  glow.addColorStop(0, p.accent + "88");
+  glow.addColorStop(0.36, p.cool + "58");
+  glow.addColorStop(0.72, p.bg + "22");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+
+  // Abstract portrait silhouette, split by a warm key light. It stays behind type.
+  ctx.save();
+  ctx.globalAlpha = 0.20;
+  ctx.fillStyle = p.ink;
+  ctx.beginPath(); ctx.ellipse(cx, h * 0.43, w * 0.19, h * 0.29, -0.08, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = p.accent;
+  ctx.beginPath(); ctx.ellipse(cx - w * 0.025, h * 0.40, w * 0.105, h * 0.18, 0.04, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = p.gold;
+  ctx.globalAlpha = 0.09;
+  ctx.beginPath(); ctx.ellipse(cx + w * 0.045, h * 0.40, w * 0.045, h * 0.16, 0.12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = p.ink;
+  ctx.globalAlpha = 0.30;
+  ctx.beginPath(); ctx.ellipse(cx, h * 0.76, w * 0.30, h * 0.22, 0, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Soft vertical edge lights echo the illuminated display in the reference.
+  ctx.save();
+  const edge = ctx.createLinearGradient(0, 0, w, 0);
+  edge.addColorStop(0, p.pale + "00"); edge.addColorStop(0.035, p.pale + "44");
+  edge.addColorStop(0.10, p.pale + "00"); edge.addColorStop(0.90, p.pale + "00");
+  edge.addColorStop(0.965, p.pale + "44"); edge.addColorStop(1, p.pale + "00");
+  ctx.fillStyle = edge; ctx.fillRect(0, h * 0.12, w, h * 0.70);
+  ctx.restore();
+
+  // A tiny label is the only chrome; the artwork and lyric do the work.
+  ctx.save();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = '600 ' + Math.max(10, h * 0.014) + 'px ' + SANS;
+  ctx.fillStyle = p.gold + "c0";
+  ctx.fillText((String(frame.songTitle || "") + "  /  " + String(frame.artist || "")).toUpperCase(), w * 0.5, h * 0.105, w * 0.8);
+  ctx.restore();
+
+  if (!words.length) {
+    const fallback = String(frame.lineText || "").trim();
+    if (fallback) drawPreview(ctx, fallback, w * 0.5, h * 0.54, w * 0.84, Math.min(h * 0.06, w * 0.085, 64), p.pale);
+    if (next) drawPreview(ctx, next, w * 0.5, h * 0.64, w * 0.82, Math.min(h * 0.028, 25), p.gold);
+    return;
+  }
+
+  const preferred = Math.max(23, Math.min(h * 0.067, w * 0.085, 82));
+  const layout = currentLayout(ctx, words, w * 0.86, preferred);
+  const lineGap = layout.size * 1.24;
+  const blockHeight = layout.size + (layout.rows.length - 1) * lineGap;
+  const top = h * 0.535 - blockHeight * 0.5;
+  const lineEase = flowEase(clamp((Number(frame.dt) || 0) / 0.25));
+  for (let rowIndex = 0; rowIndex < layout.rows.length; rowIndex++) {
+    const row = layout.rows[rowIndex];
+    const total = rowWidth(ctx, row, layout.gap);
+    let x = (w - total) * 0.5;
+    const y = top + layout.size * 0.5 + rowIndex * lineGap;
+    for (const item of row) {
+      const ww = ctx.measureText(item.text).width;
+      const isActive = item.index === active;
+      const isPast = active >= 0 && item.index < active;
+      const isFuture = active >= 0 && item.index > active;
+      const reveal = isActive ? flowEase(progress) : isPast ? 1 : 0.82;
+      const alpha = isActive ? 0.78 + reveal * 0.22 : isPast ? 0.92 : isFuture ? 0.40 : 0.68;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = (isActive ? "700 " : "500 ") + layout.size + "px " + SANS;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillStyle = p.pale;
+      ctx.shadowColor = isActive ? p.glow : "transparent";
+      ctx.shadowBlur = isActive ? 12 + 12 * reveal : 0;
+      const lift = isActive ? (1 - reveal) * 5 : 0;
+      ctx.fillText(item.text, x, y + lift);
+      if (isActive) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, y - layout.size * 0.72, ww * progress, layout.size * 1.44); ctx.clip();
+        ctx.fillStyle = p.glow; ctx.shadowColor = p.glow; ctx.shadowBlur = 16;
+        ctx.fillText(item.text, x, y + lift);
+        ctx.restore();
+        ctx.globalAlpha = 0.88;
+        ctx.strokeStyle = p.gold; ctx.lineWidth = Math.max(1.5, layout.size * 0.025);
+        ctx.beginPath(); ctx.moveTo(x, y + layout.size * 0.60);
+        ctx.lineTo(x + ww * progress, y + layout.size * 0.60); ctx.stroke();
+      }
+      ctx.restore();
+      x += ww + layout.gap;
+    }
+  }
+
+  // Keep the next lyric line readable for singing ahead; previous line is a soft echo.
+  if (previous && previous !== String(frame.lineText || "").trim()) {
+    drawPreview(ctx, previous, w * 0.5, top - layout.size * 0.72, w * 0.84,
+      Math.max(13, Math.min(h * 0.022, layout.size * 0.34)), p.pale + "aa");
+  }
+  if (next) {
+    drawPreview(ctx, next, w * 0.5, top + blockHeight + layout.size * 0.72, w * 0.86,
+      Math.max(15, Math.min(h * 0.032, layout.size * 0.43)), p.gold);
+  }
+}
+
 function drawWaspLyrics(ctx, w, h, frame, p) {
   const words = Array.isArray(frame.words) ? frame.words.filter(word => String(word?.text ?? "").length) : [];
   if (!words.length) return;
