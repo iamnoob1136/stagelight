@@ -19,17 +19,30 @@ jobs:
           node --input-type=module --check < js/youtube.js
           node --input-type=module --check < js/lyricsfile.js
           node --input-type=module --check < js/lyricsmatch.js
+          node --input-type=module --check < js/lyric-model.js
+          node --input-type=module --check < js/lyric-timeline.js
+          node --input-type=module --check < js/playback-clock.js
           for file in scenes/*.js; do node --input-type=module --check < "$file"; done
           node --check tests/lyricsfile.test.mjs
           node --check tests/lyricsmatch.test.mjs
+          node --check tests/lyric-model.test.mjs
+          node --check tests/lyric-timeline.test.mjs
+          node --check tests/playback-clock.test.mjs
       - name: Test LRCLIB word-timing parser
         run: node tests/lyricsfile.test.mjs
       - name: Test YouTube metadata and lyric matching
         run: node tests/lyricsmatch.test.mjs
+      - name: Test canonical lyric model
+        run: node tests/lyric-model.test.mjs
+      - name: Test lyric timeline timing integrity
+        run: node tests/lyric-timeline.test.mjs
+      - name: Test shared playback clock
+        run: node tests/playback-clock.test.mjs
       - name: Check HTML IDs, local assets, and song data
         run: |
           python - <<'PY'
           import json
+          import re
           from collections import Counter
           from html.parser import HTMLParser
           from pathlib import Path
@@ -53,7 +66,18 @@ jobs:
           missing = [x for x in p.assets if x and not Path(x).exists()]
           assert not duplicates, f"Duplicate HTML IDs: {duplicates}"
           assert not missing, f"Missing local assets: {missing}"
+          # Verify relative static imports used by the actual Player source.
+          module_files = [Path("app.js"), *Path("js").glob("*.js")]
+          missing_imports = []
+          for module in module_files:
+              source = module.read_text(encoding="utf-8")
+              for specifier in re.findall(r"""(?:from\\s*|import\\s*)["'](\\./[^"']+)["']""", source):
+                  target = (module.parent / specifier[2:]).resolve()
+                  if not target.exists():
+                      missing_imports.append(f"{module}: {specifier}")
+          assert not missing_imports, f"Missing JavaScript imports: {missing_imports}"
           data = json.loads(Path("data/songs.json").read_text(encoding="utf-8"))
           assert data.get("songs"), "Starter song catalogue is empty"
+          assert 'src="./app.js"' in html, "The Player must load its repository source, not a pinned CDN copy"
           print(f"HTML checked: {len(p.ids)} IDs, {len(p.assets)} local assets, {len(data['songs'])} starter songs")
           PY
