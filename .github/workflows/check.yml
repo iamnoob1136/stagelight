@@ -22,6 +22,7 @@ jobs:
           node --input-type=module --check < js/lyric-model.js
           node --input-type=module --check < js/lyric-timeline.js
           node --input-type=module --check < js/playback-clock.js
+          node --check js/lyric-editor.js
           for file in scenes/*.js; do node --input-type=module --check < "$file"; done
           node --check tests/lyricsfile.test.mjs
           node --check tests/lyricsmatch.test.mjs
@@ -71,7 +72,9 @@ jobs:
           missing_imports = []
           for module in module_files:
               source = module.read_text(encoding="utf-8")
-              for specifier in re.findall(r"""(?:from\\s*|import\\s*)["'](\\./[^"']+)["']""", source):
+              specifiers = re.findall(r"""from\s*["'](\./[^"']+)["']""", source)
+              specifiers += re.findall(r"""import\(\s*["'](\./[^"']+)["']\s*\)""", source)
+              for specifier in specifiers:
                   target = (module.parent / specifier[2:]).resolve()
                   if not target.exists():
                       missing_imports.append(f"{module}: {specifier}")
