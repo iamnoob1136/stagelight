@@ -9,7 +9,8 @@ A simple sing-along lyric visualiser. Play a track and follow the words as they 
 - The current lyric is shown clearly, with the next lyric line underneath as a quiet preview.
 - The active word fills from left to right so you can follow where to sing.
 - Long current lines wrap to a maximum of two rows; the screen stays free of extra visual effects and widgets.
-- The cinematic treatment is back: soft colour haze, angled light, fine grain, and restrained framing sit behind the words.
+- The shared renderer uses flowing editorial motion: slow silk-like light ribbons, a quiet constellation line, eased lyric entrances, and a word-by-word light sweep. It keeps one or two lyric lines together for sing-along reading.
+- The Zeher scene reuses the same fluid lyric choreography over its lyric-reactive poison-bloom visuals.
 - Zeher restores the rose, gaze, poison-glass, distance, and scar motifs. W.A.S.P.'s I Wanna Be Somebody uses a retro olive-and-amber flame poster treatment with radial light rays, distressed print grain, oversized cream display type, and lyric-reactive cues. Other songs use a subtle accent-colour halo by default.
 - Each track uses the same renderer. Its accent colour is taken from the song entry, and an optional visual theme enables a track-specific motif.
 
