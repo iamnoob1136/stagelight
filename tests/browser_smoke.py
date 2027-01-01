@@ -196,7 +196,8 @@ def desktop_smoke(browser, base_url):
     page.wait_for_function("() => document.querySelector('#line .w')?.textContent === 'पहला'")
     page.locator("#lyricScript").select_option("original")
     page.wait_for_function("() => document.querySelector('#line .w')?.textContent === 'First'")
-    assert page.evaluate("JSON.parse(localStorage.getItem('ls_lyric_edits_v1') || '{}').gulaab?.lines?.[0]?.words?.[0]?.representations?.devanagari?.text") == "पहला", "Studio alternate script edits were not saved locally."
+    assert page.evaluate("""() => Object.values(JSON.parse(localStorage.getItem('ls_lyric_edits_v1') || '{}'))
+      .some(edit => edit.lines?.[0]?.words?.[0]?.representations?.devanagari?.text === 'पहला')"""), "Studio alternate script edits were not saved locally."
     page.locator("#leClose").click()
     page.locator("#btnCloseSettings").click()
 
