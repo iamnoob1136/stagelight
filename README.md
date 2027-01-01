@@ -63,6 +63,14 @@ The existing Player and cinematic scene are retained. The Studio now edits sourc
 Open **More controls → Studio** while a track is playing. Select a word to edit its source text, optional Hinglish spelling, or optional Devanagari spelling. Save the edits in this browser, then apply them to the current player. The player drawer's **Display lyrics** selector switches scripts; words without a saved alternative remain in the source script and are counted in the selector note.
 
 Alternate script text is manual in this release. Stagelight does not silently machine-translate or transliterate lyrics, and it does not send lyrics to a translation provider. Per-word alternatives retain the source word's timing and style. The source lyric remains unchanged when switching display scripts.
+### Zeher showcase
+
+The Discover catalogue includes **Zeher** by Praagya (3:07), using the official video ID supplied in the track entry. It loads a dedicated `scenes/zeher.js` composition instead of the general preset cycle. The scene reads the current source lyric line and shifts between gaze/orbit, rose bloom, poison-goblet, separation/doorway, and scar/seam visual motifs. Its lyric text and timing still come from the normal lyric pipeline; the visual scene does not contain a copied lyric transcript.
+
+Open **More controls → Zeher · Custom Look** while Zeher is playing. Choose Auto, Crimson Noir, Gilded Memory, or Moonlight, and adjust motion intensity. Auto follows the source lyric even when the display script is changed. Preferences are saved in this browser.
+
+Timing remains as accurate as the available lyric record: explicit word timestamps are used when supplied; line-synced records estimate within-line word positions; plain lyrics use an estimated timeline. YouTube iframe audio is cross-origin, so this scene does not claim true waveform or downbeat detection from YouTube playback.
+
 
 ## Discover and library
 
@@ -97,6 +105,7 @@ The key is stored only in this browser's local storage; it is not committed to t
 - `js/lyricsmatch.js` — metadata-aware lyric candidate matching.
 - `js/lyric-editor.js` — existing per-word lyric correction and styling overlay.
 - `scenes/cinematic.js` — 14-preset GULAAB-inspired canvas choreography.
+- `scenes/zeher.js` — lyric-motif-aware poison-bloom choreography for Praagya's Zeher.
 - `data/songs.json` — curated starter tracks.
 
 No build step or package install is required. GitHub Pages serves the static app.
