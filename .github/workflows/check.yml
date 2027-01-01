@@ -39,6 +39,12 @@ jobs:
         run: node tests/lyric-timeline.test.mjs
       - name: Test shared playback clock
         run: node tests/playback-clock.test.mjs
+      - name: Install browser test runtime
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+      - name: Smoke test Player in desktop and mobile Chromium
+        run: python tests/browser_smoke.py
       - name: Check HTML IDs, local assets, and song data
         run: |
           python - <<'PY'
